@@ -131,11 +131,11 @@ Sediakan fallback yang aman untuk platform web (`Platform.OS === 'web'`) saat me
 
 ## 5. Checklist Eksekusi Step-by-Step (Sprint 4)
 
-- [ ] **Langkah 1**: Buat branch `feat/zaidan/aslab-lab-management-dashboard` dari `dev`.
-- [ ] **Langkah 2**: Perbarui `src/types/lab.ts` sesuai kontrak bersama (koordinasi dengan Bayu & Ferdy terkait `gracePeriodMinutes` & `fineAmount`).
-- [ ] **Langkah 3**: Buat `src/utils/bulkTemplate.ts` untuk 3 template CSV terpisah, parser baris, dan deteksi field kosong.
-- [ ] **Langkah 4**: Perluas `src/services/labs.ts` untuk single/bulk insert terpisah, transfer praktikan & aslab/asprak antar lab, dan query dashboard berdasarkan periode (`day` | `week` | `month`).
-- [ ] **Langkah 5**: Bangun komponen di `src/features/labs/components/` menggunakan primitif `src/components/ui/*` dan token `Colors.*` (`src/constants/theme.ts`).
-- [ ] **Langkah 6**: Implementasikan seluruh rute di `src/app/aslab/(tabs)/` dan tambahkan redirect `ASLAB` di `src/app/index.tsx`.
-- [ ] **Langkah 7**: Verifikasi bahwa ketiga bulk insert terpisah, download template berfungsi, `ScrollView` staging mendukung accept/deny/edit/isi field kosong, dan filter dashboard Hari/Minggu/Bulan berjalan akurat.
-- [ ] **Langkah 8**: Jalankan `npx tsc --noEmit` & `npx expo lint`, lalu ajukan Pull Request ke `dev`.
+- [x] **Langkah 1**: Buat branch `feat/zaidan/aslab-lab-management-dashboard` dari `dev`.
+- [x] **Langkah 2**: Perbarui `src/types/lab.ts` sesuai kontrak bersama (koordinasi dengan Bayu & Ferdy terkait `gracePeriodMinutes` & `fineAmount`).
+- [x] **Langkah 3**: Buat `src/utils/bulkTemplate.ts` untuk 3 template CSV terpisah, parser baris, dan deteksi field kosong.
+- [x] **Langkah 4**: Perluas `src/services/labs.ts` untuk single/bulk insert terpisah, transfer praktikan & aslab/asprak antar lab, dan query dashboard berdasarkan periode (`day` | `week` | `month`).
+- [x] **Langkah 5**: Bangun komponen di `src/features/labs/components/` menggunakan primitif `src/components/ui/*` dan token `Colors.*` (`src/constants/theme.ts`).
+- [x] **Langkah 6**: Implementasikan seluruh rute di `src/app/aslab/(tabs)/` dan tambahkan redirect `ASLAB` di `src/app/index.tsx`.
+- [x] **Langkah 7**: Verifikasi bahwa ketiga bulk insert terpisah, download template berfungsi, `ScrollView` staging mendukung accept/deny/edit/isi field kosong, dan filter dashboard Hari/Minggu/Bulan berjalan akurat.
+- [x] **Langkah 8**: Jalankan `npx tsc --noEmit` & `npx expo lint`, lalu ajukan Pull Request ke `dev`.

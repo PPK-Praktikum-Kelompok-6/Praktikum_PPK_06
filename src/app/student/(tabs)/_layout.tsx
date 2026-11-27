@@ -53,9 +53,12 @@ export default function StudentTabsLayout() {
     return <Redirect href="/assistant" />;
   }
 
-  // Guard RBAC Admin
+  // Guard RBAC Admin & Aslab
   if (activeUser.role === 'ADMIN') {
     return <Redirect href={'/admin' as any} />;
+  }
+  if (activeUser.role === 'ASLAB') {
+    return <Redirect href={'/aslab' as Href} />;
   }
 
   const handleConfirmLogout = async () => {

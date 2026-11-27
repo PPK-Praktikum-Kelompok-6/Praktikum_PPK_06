@@ -68,6 +68,8 @@ export default function AuthAndRoleRoute() {
 
     if (user.role === 'ADMIN') {
       router.replace('/admin' as any);
+    } else if (user.role === 'ASLAB') {
+      router.replace('/aslab' as Href);
     } else if (user.role === 'ASSISTANT') {
       router.replace('/assistant' as Href);
     } else {
