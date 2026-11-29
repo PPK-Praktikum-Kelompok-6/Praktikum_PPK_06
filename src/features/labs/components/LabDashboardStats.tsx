@@ -17,6 +17,7 @@ import {
 import { PracticalClass, PracticalSession } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
 import { formatDateIndonesian, formatTime } from '@/utils/formatTime';
+import { getSessionDateKey } from '@/utils/labCalendar';
 import {
   DEFAULT_FINE_AMOUNT,
   DEFAULT_GRACE_PERIOD_MINUTES,
@@ -30,6 +31,7 @@ export interface LabDashboardStatsProps {
   users: AuthUser[];
   paidFines: LabFinancialRecord[];
   period: DashboardPeriod;
+  selectedDateKey?: string | null;
   onSelectLab?: (lab: LabLocation) => void;
 }
 
@@ -46,6 +48,7 @@ export function LabDashboardStats({
   users,
   paidFines,
   period,
+  selectedDateKey = null,
   onSelectLab,
 }: LabDashboardStatsProps) {
   const uniqueAssignedStudents = new Set<string>();
@@ -61,12 +64,22 @@ export function LabDashboardStats({
       ? uniqueAssignedStudents.size
       : totalStudentsInSystem;
 
-  const labStatuses = buildLabStatusesOverview(labs, sessions);
+  const activeRangeLabel = selectedDateKey
+    ? formatDateIndonesian(selectedDateKey)
+    : PERIOD_LABELS[period];
 
   const periodSessions = sessions.filter((s) =>
-    isDateInDashboardPeriod(s.date, period)
+    selectedDateKey
+      ? getSessionDateKey(s.date) === selectedDateKey
+      : isDateInDashboardPeriod(s.date, period)
   );
-  const ongoingSessions = sessions.filter((s) => s.status === 'OPEN');
+  const labStatuses = buildLabStatusesOverview(
+    labs,
+    selectedDateKey ? periodSessions : sessions
+  );
+  const ongoingSessions = (selectedDateKey ? periodSessions : sessions).filter(
+    (s) => s.status === 'OPEN'
+  );
   const upcomingSessions = periodSessions
     .filter((s) => s.status === 'NOT_STARTED')
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
@@ -75,7 +88,9 @@ export function LabDashboardStats({
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
   const periodPaidFines = paidFines.filter((item) =>
-    isDateInDashboardPeriod(item.paidAt, period)
+    selectedDateKey
+      ? getSessionDateKey(item.paidAt) === selectedDateKey
+      : isDateInDashboardPeriod(item.paidAt, period)
   );
   const totalRevenue = periodPaidFines.reduce(
     (sum, item) => sum + (Number(item.amount) || 0),
@@ -89,7 +104,7 @@ export function LabDashboardStats({
         <View style={styles.heroHeader}>
           <View>
             <AppText variant="caption" color={Colors.textWhiteMuted} weight="bold">
-              RINGKASAN LABORATORIUM ({PERIOD_LABELS[period].toUpperCase()})
+              RINGKASAN LABORATORIUM ({activeRangeLabel.toUpperCase()})
             </AppText>
             <AppText variant="h2" color={Colors.textWhite} style={styles.heroTitle}>
               Keberlangsungan & Database
@@ -191,15 +206,18 @@ export function LabDashboardStats({
         <View style={styles.sectionHeader}>
           <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} />
           <AppText variant="title">
-            Lab & Sesi Sudah Ditutup ({closedSessions.length} • {PERIOD_LABELS[period]})
+            Lab & Sesi Sudah Ditutup ({closedSessions.length} • {activeRangeLabel})
           </AppText>
         </View>
 
         {closedSessions.length === 0 ? (
           <Card variant="flat" padding="md">
             <AppText variant="bodySm" color={Colors.textMuted}>
-              Belum ada sesi praktikum yang ditutup pada periode{' '}
-              {PERIOD_LABELS[period].toLowerCase()}.
+              Belum ada sesi praktikum yang ditutup pada{' '}
+              {selectedDateKey
+                ? `tanggal ${activeRangeLabel}`
+                : `periode ${activeRangeLabel.toLowerCase()}`}
+              .
             </AppText>
           </Card>
         ) : (
@@ -231,15 +249,18 @@ export function LabDashboardStats({
         <View style={styles.sectionHeader}>
           <BoxIcon name="clock" size={18} color={Colors.warning} />
           <AppText variant="title">
-            Jadwal Akan Datang ({upcomingSessions.length} • {PERIOD_LABELS[period]})
+            Jadwal Akan Datang ({upcomingSessions.length} • {activeRangeLabel})
           </AppText>
         </View>
 
         {upcomingSessions.length === 0 ? (
           <Card variant="flat" padding="md">
             <AppText variant="bodySm" color={Colors.textMuted}>
-              Tidak ada jadwal mendatang pada periode{' '}
-              {PERIOD_LABELS[period].toLowerCase()}.
+              Tidak ada jadwal mendatang pada{' '}
+              {selectedDateKey
+                ? `tanggal ${activeRangeLabel}`
+                : `periode ${activeRangeLabel.toLowerCase()}`}
+              .
             </AppText>
           </Card>
         ) : (
@@ -466,8 +487,11 @@ export function LabDashboardStats({
         {periodPaidFines.length === 0 ? (
           <Card variant="flat" padding="md">
             <AppText variant="bodySm" color={Colors.textMuted}>
-              Belum ada pembayaran denda yang lunas (`PAID` / `success`) pada periode{' '}
-              {PERIOD_LABELS[period].toLowerCase()}.
+              Belum ada pembayaran denda yang lunas (`PAID` / `success`) pada{' '}
+              {selectedDateKey
+                ? `tanggal ${activeRangeLabel}`
+                : `periode ${activeRangeLabel.toLowerCase()}`}
+              .
             </AppText>
           </Card>
         ) : (

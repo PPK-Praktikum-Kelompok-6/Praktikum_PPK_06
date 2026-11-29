@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
+import { CustomButton } from '@/components/ui/CustomButton';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 import { PracticalSession } from '@/types/attendance';
 import { formatDateIndonesian } from '@/utils/formatTime';
 import {
@@ -17,19 +17,21 @@ import {
 } from '@/utils/labCalendar';
 
 export interface LabScheduleCalendarProps {
+  visible: boolean;
+  onClose: () => void;
   sessions: PracticalSession[];
   selectedDateKey: string | null;
   onSelectDateKey: (dateKey: string | null) => void;
-  onSelectSession?: (session: PracticalSession) => void;
 }
 
 const WEEKDAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 export function LabScheduleCalendar({
+  visible,
+  onClose,
   sessions,
   selectedDateKey,
   onSelectDateKey,
-  onSelectSession,
 }: LabScheduleCalendarProps) {
   const todayKey = useMemo(() => getTodayDateKey(), []);
   const [viewCursor, setViewCursor] = useState(() => {
@@ -48,9 +50,11 @@ export function LabScheduleCalendar({
     viewCursor.month + 1
   ).padStart(2, '0')}`;
 
+  const activePreviewDateKey = selectedDateKey;
+
   const displayedSessions = useMemo(() => {
-    if (selectedDateKey) {
-      return sessionsByDate[selectedDateKey] ?? [];
+    if (activePreviewDateKey) {
+      return sessionsByDate[activePreviewDateKey] ?? [];
     }
     return sessions
       .filter((s) => {
@@ -63,24 +67,30 @@ export function LabScheduleCalendar({
         if (keyA !== keyB) return keyA.localeCompare(keyB);
         return (a.timeSlot || '').localeCompare(b.timeSlot || '');
       });
-  }, [selectedDateKey, sessionsByDate, sessions, activeMonthPrefix]);
+  }, [activePreviewDateKey, sessionsByDate, sessions, activeMonthPrefix]);
+
+  const openOnPreview = displayedSessions.filter((s) => s.status === 'OPEN').length;
+  const upcomingOnPreview = displayedSessions.filter(
+    (s) => s.status === 'NOT_STARTED'
+  ).length;
+  const closedOnPreview = displayedSessions.filter(
+    (s) => s.status === 'CLOSED'
+  ).length;
 
   const handlePrevMonth = () => {
-    setViewCursor((prev) => {
-      if (prev.month === 0) {
-        return { year: prev.year - 1, month: 11 };
-      }
-      return { year: prev.year, month: prev.month - 1 };
-    });
+    setViewCursor((prev) =>
+      prev.month === 0
+        ? { year: prev.year - 1, month: 11 }
+        : { year: prev.year, month: prev.month - 1 }
+    );
   };
 
   const handleNextMonth = () => {
-    setViewCursor((prev) => {
-      if (prev.month === 11) {
-        return { year: prev.year + 1, month: 0 };
-      }
-      return { year: prev.year, month: prev.month + 1 };
-    });
+    setViewCursor((prev) =>
+      prev.month === 11
+        ? { year: prev.year + 1, month: 0 }
+        : { year: prev.year, month: prev.month + 1 }
+    );
   };
 
   const handleJumpToday = () => {
@@ -90,272 +100,388 @@ export function LabScheduleCalendar({
   };
 
   return (
-    <Card variant="default" padding="md" style={styles.container}>
-      {/* Header Kalender */}
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <BoxIcon name="calendar" size={18} color={Colors.primary} />
-          <AppText variant="title" weight="bold">
-            Kalender Jadwal Praktikum
-          </AppText>
-        </View>
-        <Pressable onPress={handleJumpToday} style={styles.todayBtn}>
-          <AppText variant="caption" weight="bold" color={Colors.primary}>
-            Hari Ini
-          </AppText>
-        </Pressable>
-      </View>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.backdrop}>
+        <Pressable style={styles.dismissLayer} onPress={onClose} />
 
-      {/* Kontrol Bulan */}
-      <View style={styles.monthNavRow}>
-        <Pressable
-          onPress={handlePrevMonth}
-          style={styles.navIconBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Bulan sebelumnya"
-        >
-          <Icon name="chevron-back" size={18} color={Colors.text} />
-        </Pressable>
+        <View style={styles.floatingCard}>
+          {/* Header Modal + Close Button */}
+          <View style={styles.headerRow}>
+            <View style={styles.headerLeft}>
+              <View style={styles.headerIconCircle}>
+                <BoxIcon name="calendar" size={18} color={Colors.primary} />
+              </View>
+              <View style={styles.flexText}>
+                <AppText variant="title" weight="bold">
+                  Kalender Jadwal & Kondisi Lab
+                </AppText>
+                <AppText variant="caption" color={Colors.textMuted}>
+                  Tekan tanggal untuk memantau kondisi dan memfilter dashboard
+                </AppText>
+              </View>
+            </View>
 
-        <AppText variant="body" weight="bold">
-          {formatMonthYearIndonesian(viewCursor.year, viewCursor.month)}
-        </AppText>
-
-        <Pressable
-          onPress={handleNextMonth}
-          style={styles.navIconBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Bulan berikutnya"
-        >
-          <Icon name="chevron-forward" size={18} color={Colors.text} />
-        </Pressable>
-      </View>
-
-      {/* Nama Hari */}
-      <View style={styles.weekHeaderRow}>
-        {WEEKDAY_HEADERS.map((dayName) => (
-          <View key={dayName} style={styles.weekHeaderCell}>
-            <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-              {dayName}
-            </AppText>
-          </View>
-        ))}
-      </View>
-
-      {/* Grid Tanggal 6x7 */}
-      <View style={styles.daysGrid}>
-        {cells.map((cell) => {
-          const daySessions = sessionsByDate[cell.dateKey] ?? [];
-          const hasOpen = daySessions.some((s) => s.status === 'OPEN');
-          const hasUpcoming = daySessions.some((s) => s.status === 'NOT_STARTED');
-          const hasClosed = daySessions.some((s) => s.status === 'CLOSED');
-
-          const isSelected = selectedDateKey === cell.dateKey;
-          const isToday = cell.dateKey === todayKey;
-
-          return (
             <Pressable
-              key={cell.dateKey}
-              onPress={() =>
-                onSelectDateKey(isSelected ? null : cell.dateKey)
-              }
-              style={[
-                styles.dayCell,
-                !cell.isCurrentMonth && styles.dayCellOutside,
-                isToday && !isSelected && styles.dayCellToday,
-                isSelected && styles.dayCellSelected,
+              onPress={onClose}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup kalender"
+              style={({ pressed }) => [
+                styles.closeBtn,
+                pressed && styles.btnPressed,
               ]}
             >
-              <AppText
-                variant="caption"
-                weight={isSelected || isToday || daySessions.length > 0 ? 'bold' : 'regular'}
-                color={
-                  isSelected
-                    ? Colors.textWhite
-                    : isToday
-                    ? Colors.primary
-                    : Colors.text
-                }
-              >
-                {cell.day}
-              </AppText>
-
-              {/* Indikator titik jadwal terisi */}
-              <View style={styles.dotsRow}>
-                {hasOpen ? (
-                  <View
-                    style={[
-                      styles.dot,
-                      {
-                        backgroundColor: isSelected
-                          ? Colors.textWhite
-                          : Colors.success,
-                      },
-                    ]}
-                  />
-                ) : null}
-                {hasUpcoming ? (
-                  <View
-                    style={[
-                      styles.dot,
-                      {
-                        backgroundColor: isSelected
-                          ? Colors.textWhite
-                          : Colors.warning,
-                      },
-                    ]}
-                  />
-                ) : null}
-                {hasClosed ? (
-                  <View
-                    style={[
-                      styles.dot,
-                      {
-                        backgroundColor: isSelected
-                          ? Colors.textWhiteMuted
-                          : Colors.textMuted,
-                      },
-                    ]}
-                  />
-                ) : null}
-              </View>
+              <Icon name="close" size={20} color={Colors.textSecondary} />
             </Pressable>
-          );
-        })}
-      </View>
-
-      {/* Legenda Status */}
-      <View style={styles.legendRow}>
-        <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: Colors.success }]} />
-          <AppText variant="caption" color={Colors.textMuted}>
-            Berlangsung
-          </AppText>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: Colors.warning }]} />
-          <AppText variant="caption" color={Colors.textMuted}>
-            Terjadwal
-          </AppText>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: Colors.textMuted }]} />
-          <AppText variant="caption" color={Colors.textMuted}>
-            Selesai
-          </AppText>
-        </View>
-      </View>
-
-      {/* Daftar Jadwal pada Tanggal / Bulan Terpilih */}
-      <View style={styles.scheduleListBox}>
-        <View style={styles.scheduleListHeader}>
-          <AppText variant="bodySm" weight="bold" style={styles.flexText}>
-            {selectedDateKey
-              ? `Jadwal Terisi — ${formatDateIndonesian(selectedDateKey)}`
-              : `Jadwal Terisi — ${formatMonthYearIndonesian(
-                  viewCursor.year,
-                  viewCursor.month
-                )}`}
-          </AppText>
-          {selectedDateKey ? (
-            <Pressable
-              onPress={() => onSelectDateKey(null)}
-              style={styles.resetDateChip}
-            >
-              <AppText variant="caption" weight="semibold" color={Colors.primary}>
-                Semua Bulan Ini
-              </AppText>
-            </Pressable>
-          ) : (
-            <Badge
-              label={`${displayedSessions.length} Sesi`}
-              variant="primary"
-              size="sm"
-            />
-          )}
-        </View>
-
-        {displayedSessions.length === 0 ? (
-          <View style={styles.emptyScheduleBox}>
-            <AppText variant="caption" color={Colors.textMuted}>
-              {selectedDateKey
-                ? 'Tidak ada jadwal praktikum yang diisi pada tanggal ini sesuai filter aktif.'
-                : 'Belum ada jadwal praktikum terisi di bulan ini sesuai filter aktif.'}
-            </AppText>
           </View>
-        ) : (
-          <View style={styles.scheduleItemsStack}>
-            {displayedSessions.map((session) => {
-              const badgeVariant =
-                session.status === 'OPEN'
-                  ? 'open'
-                  : session.status === 'NOT_STARTED'
-                  ? 'waiting'
-                  : 'closed';
-              const badgeLabel =
-                session.status === 'OPEN'
-                  ? 'Berlangsung'
-                  : session.status === 'NOT_STARTED'
-                  ? 'Terjadwal'
-                  : 'Ditutup';
 
-              return (
-                <Pressable
-                  key={session.id}
-                  onPress={onSelectSession ? () => onSelectSession(session) : undefined}
-                  style={styles.scheduleItem}
-                >
-                  <View style={styles.scheduleItemTop}>
-                    <AppText variant="bodySm" weight="bold" style={styles.flexText}>
-                      {session.courseName} (Kelas {session.classCode})
-                    </AppText>
-                    <Badge
-                      label={badgeLabel}
-                      variant={badgeVariant}
-                      size="sm"
-                      showDot
-                    />
-                  </View>
-                  <AppText variant="caption" color={Colors.textSecondary}>
-                    {session.deliveryMode === 'ONLINE' ? 'Daring (Online)' : session.room} •{' '}
-                    {formatDateIndonesian(session.date)} • {session.timeSlot}
-                  </AppText>
-                  <AppText variant="caption" color={Colors.textMuted}>
-                    Asprak: {session.assistantName}
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={styles.modalScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Kontrol Bulan + Tombol Hari Ini */}
+            <View style={styles.monthNavRow}>
+              <Pressable
+                onPress={handlePrevMonth}
+                style={styles.navIconBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Bulan sebelumnya"
+              >
+                <Icon name="chevron-back" size={18} color={Colors.text} />
+              </Pressable>
+
+              <View style={styles.monthTitleWrap}>
+                <AppText variant="body" weight="bold">
+                  {formatMonthYearIndonesian(viewCursor.year, viewCursor.month)}
+                </AppText>
+                <Pressable onPress={handleJumpToday} style={styles.todayBtn}>
+                  <AppText variant="caption" weight="bold" color={Colors.primary}>
+                    Hari Ini
                   </AppText>
                 </Pressable>
-              );
-            })}
+              </View>
+
+              <Pressable
+                onPress={handleNextMonth}
+                style={styles.navIconBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Bulan berikutnya"
+              >
+                <Icon name="chevron-forward" size={18} color={Colors.text} />
+              </Pressable>
+            </View>
+
+            {/* Nama Hari */}
+            <View style={styles.weekHeaderRow}>
+              {WEEKDAY_HEADERS.map((dayName) => (
+                <View key={dayName} style={styles.weekHeaderCell}>
+                  <AppText variant="caption" weight="bold" color={Colors.textMuted}>
+                    {dayName}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+
+            {/* Grid Tanggal 6x7 */}
+            <View style={styles.daysGrid}>
+              {cells.map((cell) => {
+                const daySessions = sessionsByDate[cell.dateKey] ?? [];
+                const hasOpen = daySessions.some((s) => s.status === 'OPEN');
+                const hasUpcoming = daySessions.some((s) => s.status === 'NOT_STARTED');
+                const hasClosed = daySessions.some((s) => s.status === 'CLOSED');
+
+                const isSelected = selectedDateKey === cell.dateKey;
+                const isToday = cell.dateKey === todayKey;
+
+                return (
+                  <Pressable
+                    key={cell.dateKey}
+                    onPress={() =>
+                      onSelectDateKey(isSelected ? null : cell.dateKey)
+                    }
+                    style={[
+                      styles.dayCell,
+                      !cell.isCurrentMonth && styles.dayCellOutside,
+                      isToday && !isSelected && styles.dayCellToday,
+                      isSelected && styles.dayCellSelected,
+                    ]}
+                  >
+                    <AppText
+                      variant="caption"
+                      weight={
+                        isSelected || isToday || daySessions.length > 0
+                          ? 'bold'
+                          : 'regular'
+                      }
+                      color={
+                        isSelected
+                          ? Colors.textWhite
+                          : isToday
+                          ? Colors.primary
+                          : Colors.text
+                      }
+                    >
+                      {cell.day}
+                    </AppText>
+
+                    <View style={styles.dotsRow}>
+                      {hasOpen ? (
+                        <View
+                          style={[
+                            styles.dot,
+                            {
+                              backgroundColor: isSelected
+                                ? Colors.textWhite
+                                : Colors.success,
+                            },
+                          ]}
+                        />
+                      ) : null}
+                      {hasUpcoming ? (
+                        <View
+                          style={[
+                            styles.dot,
+                            {
+                              backgroundColor: isSelected
+                                ? Colors.textWhite
+                                : Colors.warning,
+                            },
+                          ]}
+                        />
+                      ) : null}
+                      {hasClosed ? (
+                        <View
+                          style={[
+                            styles.dot,
+                            {
+                              backgroundColor: isSelected
+                                ? Colors.textWhiteMuted
+                                : Colors.textMuted,
+                            },
+                          ]}
+                        />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Legenda Status */}
+            <View style={styles.legendRow}>
+              <View style={styles.legendItem}>
+                <View style={[styles.dot, { backgroundColor: Colors.success }]} />
+                <AppText variant="caption" color={Colors.textMuted}>
+                  Berlangsung
+                </AppText>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.dot, { backgroundColor: Colors.warning }]} />
+                <AppText variant="caption" color={Colors.textMuted}>
+                  Terjadwal
+                </AppText>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.dot, { backgroundColor: Colors.textMuted }]} />
+                <AppText variant="caption" color={Colors.textMuted}>
+                  Ditutup
+                </AppText>
+              </View>
+            </View>
+
+            {/* Kondisi & Jadwal pada Tanggal yang Ditekan */}
+            <View style={styles.scheduleListBox}>
+              <View style={styles.scheduleListHeader}>
+                <AppText variant="bodySm" weight="bold" style={styles.flexText}>
+                  {activePreviewDateKey
+                    ? `Kondisi Tanggal — ${formatDateIndonesian(activePreviewDateKey)}`
+                    : `Kondisi Bulan — ${formatMonthYearIndonesian(
+                        viewCursor.year,
+                        viewCursor.month
+                      )}`}
+                </AppText>
+                {activePreviewDateKey ? (
+                  <Pressable
+                    onPress={() => onSelectDateKey(null)}
+                    style={styles.resetDateChip}
+                  >
+                    <AppText variant="caption" weight="semibold" color={Colors.primary}>
+                      Reset Tanggal
+                    </AppText>
+                  </Pressable>
+                ) : null}
+              </View>
+
+              {/* Ringkasan Kondisi 3 Status */}
+              <View style={styles.conditionBadgesRow}>
+                <Badge
+                  label={`${openOnPreview} Berlangsung`}
+                  variant={openOnPreview > 0 ? 'open' : 'closed'}
+                  size="sm"
+                />
+                <Badge
+                  label={`${upcomingOnPreview} Terjadwal`}
+                  variant={upcomingOnPreview > 0 ? 'waiting' : 'closed'}
+                  size="sm"
+                />
+                <Badge
+                  label={`${closedOnPreview} Ditutup`}
+                  variant="closed"
+                  size="sm"
+                />
+              </View>
+
+              {displayedSessions.length === 0 ? (
+                <View style={styles.emptyScheduleBox}>
+                  <AppText variant="caption" color={Colors.textMuted}>
+                    {activePreviewDateKey
+                      ? 'Tidak ada jadwal praktikum terisi pada tanggal ini sesuai filter aktif.'
+                      : 'Belum ada jadwal praktikum terisi pada bulan ini.'}
+                  </AppText>
+                </View>
+              ) : (
+                <View style={styles.scheduleItemsStack}>
+                  {displayedSessions.map((session) => {
+                    const badgeVariant =
+                      session.status === 'OPEN'
+                        ? 'open'
+                        : session.status === 'NOT_STARTED'
+                        ? 'waiting'
+                        : 'closed';
+                    const badgeLabel =
+                      session.status === 'OPEN'
+                        ? 'Berlangsung'
+                        : session.status === 'NOT_STARTED'
+                        ? 'Terjadwal'
+                        : 'Ditutup';
+
+                    return (
+                      <View key={session.id} style={styles.scheduleItem}>
+                        <View style={styles.scheduleItemTop}>
+                          <AppText
+                            variant="bodySm"
+                            weight="bold"
+                            style={styles.flexText}
+                          >
+                            {session.courseName} (Kelas {session.classCode})
+                          </AppText>
+                          <Badge
+                            label={badgeLabel}
+                            variant={badgeVariant}
+                            size="sm"
+                            showDot
+                          />
+                        </View>
+                        <AppText variant="caption" color={Colors.textSecondary}>
+                          {session.deliveryMode === 'ONLINE'
+                            ? 'Daring (Online)'
+                            : session.room}{' '}
+                          • {formatDateIndonesian(session.date)} • {session.timeSlot}
+                        </AppText>
+                        <AppText variant="caption" color={Colors.textMuted}>
+                          Asprak: {session.assistantName}
+                        </AppText>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          </ScrollView>
+
+          <View style={styles.footer}>
+            <CustomButton
+              title={
+                selectedDateKey
+                  ? 'Terapkan Tanggal & Tutup'
+                  : 'Tutup Kalender'
+              }
+              variant="primary"
+              size="md"
+              onPress={onClose}
+            />
           </View>
-        )}
+        </View>
       </View>
-    </Card>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: Spacing.sm,
+  backdrop: {
+    flex: 1,
+    backgroundColor: Colors.midnightBorder,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.md,
+  },
+  dismissLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  floatingCard: {
+    width: '100%',
+    maxWidth: 460,
+    maxHeight: '88%',
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: 'hidden',
+    ...Shadows.lg,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: Spacing.sm,
     flex: 1,
   },
-  todayBtn: {
-    paddingVertical: Spacing.xxs + 2,
-    paddingHorizontal: Spacing.sm + 2,
+  headerIconCircle: {
+    width: 38,
+    height: 38,
     borderRadius: Radius.full,
     backgroundColor: Colors.primaryBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceSecondary,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: Colors.primaryBorder,
+    borderColor: Colors.border,
+  },
+  btnPressed: {
+    opacity: 0.75,
+  },
+  modalScroll: {
+    paddingHorizontal: Spacing.md,
+  },
+  modalScrollContent: {
+    paddingVertical: Spacing.md,
+    gap: Spacing.sm,
   },
   monthNavRow: {
     flexDirection: 'row',
@@ -364,6 +490,19 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.md,
     padding: Spacing.xs,
+  },
+  monthTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  todayBtn: {
+    paddingVertical: 3,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.primaryBg,
+    borderWidth: 1,
+    borderColor: Colors.primaryBorder,
   },
   navIconBtn: {
     width: 34,
@@ -389,12 +528,12 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     width: '14.2857%',
-    minHeight: 42,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.sm,
-    paddingVertical: 4,
-    gap: 3,
+    paddingVertical: 3,
+    gap: 2,
   },
   dayCellOutside: {
     opacity: 0.35,
@@ -424,7 +563,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: Spacing.md,
-    paddingTop: 2,
   },
   legendItem: {
     flexDirection: 'row',
@@ -452,6 +590,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: Colors.primaryBg,
   },
+  conditionBadgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+  },
   emptyScheduleBox: {
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.md,
@@ -473,5 +616,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.xs,
+  },
+  footer: {
+    padding: Spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
   },
 });

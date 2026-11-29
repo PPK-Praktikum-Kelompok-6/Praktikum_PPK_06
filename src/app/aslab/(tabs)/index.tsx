@@ -51,6 +51,7 @@ export default function AslabDashboardScreen() {
   const [classFilter, setClassFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | SessionStatus>('ALL');
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
+  const [calendarVisible, setCalendarVisible] = useState(false);
 
   const [labs, setLabs] = useState<LabLocation[]>([]);
   const [classes, setClasses] = useState<PracticalClass[]>([]);
@@ -424,15 +425,23 @@ export default function AslabDashboardScreen() {
         </View>
       </Card>
 
-      {/* Filter Periode Waktu */}
+      {/* Filter Periode Waktu & Tombol Kalender Mengambang */}
       <LabPeriodFilter
         value={period}
-        onChange={setPeriod}
+        selectedDateKey={selectedDateKey}
+        onChange={(nextPeriod) => {
+          setPeriod(nextPeriod);
+          setSelectedDateKey(null);
+        }}
+        onOpenCalendar={() => setCalendarVisible(true)}
+        onClearDate={() => setSelectedDateKey(null)}
         style={styles.filterBar}
       />
 
-      {/* Model Kalender Jadwal Terisi */}
+      {/* Kalender Jadwal Terisi (Modal Mengambang) */}
       <LabScheduleCalendar
+        visible={calendarVisible}
+        onClose={() => setCalendarVisible(false)}
         sessions={filteredSessions}
         selectedDateKey={selectedDateKey}
         onSelectDateKey={setSelectedDateKey}
@@ -446,6 +455,7 @@ export default function AslabDashboardScreen() {
         users={users}
         paidFines={filteredPaidFines}
         period={period}
+        selectedDateKey={selectedDateKey}
         onSelectLab={(lab) => {
           setSelectedLab(lab);
           setModalVisible(true);
