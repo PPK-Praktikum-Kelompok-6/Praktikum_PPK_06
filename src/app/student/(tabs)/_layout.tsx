@@ -114,7 +114,9 @@ export default function StudentTabsLayout() {
           <FloatingTabBar
             {...props}
             leftAccessory={bellButton}
+            leftAccessoryLabel="Notifikasi"
             rightAccessory={logoutButton}
+            rightAccessoryLabel="Keluar"
           />
         )}
         screenOptions={{

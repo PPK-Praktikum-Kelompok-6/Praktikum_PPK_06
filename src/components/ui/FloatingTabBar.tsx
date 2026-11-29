@@ -1,9 +1,10 @@
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText } from '@/components/ui/AppText';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 
 export type FloatingTabBarProps = Parameters<
@@ -11,11 +12,32 @@ export type FloatingTabBarProps = Parameters<
 >[0] & {
   leftAccessory?: React.ReactNode;
   rightAccessory?: React.ReactNode;
+  leftAccessoryLabel?: string;
+  rightAccessoryLabel?: string;
 };
+
+function FloatingTooltip({ label }: { label: string }) {
+  return (
+    <View pointerEvents="none" style={styles.tooltipContainer}>
+      <View style={styles.tooltipBubble}>
+        <AppText
+          variant="caption"
+          weight="semibold"
+          color={Colors.textWhite}
+          numberOfLines={1}
+          style={styles.tooltipText}
+        >
+          {label}
+        </AppText>
+      </View>
+      <View style={styles.tooltipArrow} />
+    </View>
+  );
+}
 
 /**
  * Compact Frosted-Glass Floating Pill Navbar with optional coordinated side accessories.
- * Renders accessories and the tab capsule inside one flex row so they never overlap on narrow screens.
+ * Menampilkan judul mengambang (tooltip) di atas tombol saat hover, fokus, atau tahan tekan sebelum menu dipilih.
  */
 export function FloatingTabBar({
   state,
@@ -24,9 +46,21 @@ export function FloatingTabBar({
   navigateToTab,
   leftAccessory,
   rightAccessory,
+  leftAccessoryLabel,
+  rightAccessoryLabel,
 }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, Spacing.md);
+  const [activeTooltipKey, setActiveTooltipKey] = useState<string | null>(null);
+  const suppressNextPressRef = useRef<string | null>(null);
+
+  const showTooltip = (key: string) => {
+    setActiveTooltipKey(key);
+  };
+
+  const hideTooltip = (key: string) => {
+    setActiveTooltipKey((current) => (current === key ? null : current));
+  };
 
   return (
     <View
@@ -34,34 +68,82 @@ export function FloatingTabBar({
       style={[styles.wrapper, { bottom: bottomOffset }]}
     >
       <View pointerEvents="box-none" style={styles.barRow}>
-        {leftAccessory ? <View style={styles.sideSlot}>{leftAccessory}</View> : null}
+        {leftAccessory ? (
+          <View
+            style={[
+              styles.sideSlot,
+              activeTooltipKey === '__left__' && styles.slotRaised,
+            ]}
+            onPointerEnter={
+              leftAccessoryLabel ? () => showTooltip('__left__') : undefined
+            }
+            onPointerLeave={
+              leftAccessoryLabel ? () => hideTooltip('__left__') : undefined
+            }
+          >
+            {leftAccessoryLabel && activeTooltipKey === '__left__' ? (
+              <FloatingTooltip label={leftAccessoryLabel} />
+            ) : null}
+            {leftAccessory}
+          </View>
+        ) : null}
 
         <View style={styles.shadowContainer}>
-          <BlurView intensity={70} tint="light" style={styles.blurCapsule}>
-            <View style={styles.pillInner}>
-              {state.routes.map((route, index) => {
-                const { options } = descriptors[route.key];
-                const focused = state.index === index;
+          <View pointerEvents="none" style={styles.blurBackdrop}>
+            <BlurView intensity={70} tint="light" style={styles.blurFill} />
+          </View>
+          <View style={styles.pillInner}>
+            {state.routes.map((route, index) => {
+              const { options } = descriptors[route.key];
+              const focused = state.index === index;
+              const menuTitle =
+                options.title ?? options.tabBarAccessibilityLabel ?? route.name;
+              const isTooltipVisible = activeTooltipKey === route.key;
 
-                const onPress = () => {
-                  const event = emitter.emit({
-                    type: 'tabPress',
-                    target: route.key,
-                    canPreventDefault: true,
-                  });
+              const onPress = () => {
+                if (suppressNextPressRef.current === route.key) {
+                  suppressNextPressRef.current = null;
+                  return;
+                }
 
-                  if (!focused && !event.defaultPrevented) {
-                    navigateToTab(route.key);
-                  }
-                };
+                const event = emitter.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                });
 
-                const iconColor = focused
-                  ? Colors.tabBarActiveTint
-                  : Colors.tabBarInactiveTint;
+                if (!focused && !event.defaultPrevented) {
+                  navigateToTab(route.key);
+                }
+              };
 
-                return (
+              const onLongPress = () => {
+                suppressNextPressRef.current = route.key;
+                showTooltip(route.key);
+              };
+
+              const onPressOut = () => {
+                hideTooltip(route.key);
+                if (suppressNextPressRef.current === route.key) {
+                  setTimeout(() => {
+                    if (suppressNextPressRef.current === route.key) {
+                      suppressNextPressRef.current = null;
+                    }
+                  }, 60);
+                }
+              };
+
+              const iconColor = focused
+                ? Colors.tabBarActiveTint
+                : Colors.tabBarInactiveTint;
+
+              return (
+                <View
+                  key={route.key}
+                  style={[styles.itemSlot, isTooltipVisible && styles.slotRaised]}
+                >
+                  {isTooltipVisible ? <FloatingTooltip label={menuTitle} /> : null}
                   <Pressable
-                    key={route.key}
                     hitSlop={4}
                     accessibilityRole="button"
                     accessibilityState={focused ? { selected: true } : {}}
@@ -70,6 +152,13 @@ export function FloatingTabBar({
                       options.title ??
                       route.name
                     }
+                    onHoverIn={() => showTooltip(route.key)}
+                    onHoverOut={() => hideTooltip(route.key)}
+                    onFocus={() => showTooltip(route.key)}
+                    onBlur={() => hideTooltip(route.key)}
+                    onLongPress={onLongPress}
+                    delayLongPress={220}
+                    onPressOut={onPressOut}
                     onPress={onPress}
                     style={({ pressed }) => [
                       styles.circle,
@@ -83,13 +172,31 @@ export function FloatingTabBar({
                       size: 21,
                     })}
                   </Pressable>
-                );
-              })}
-            </View>
-          </BlurView>
+                </View>
+              );
+            })}
+          </View>
         </View>
 
-        {rightAccessory ? <View style={styles.sideSlot}>{rightAccessory}</View> : null}
+        {rightAccessory ? (
+          <View
+            style={[
+              styles.sideSlot,
+              activeTooltipKey === '__right__' && styles.slotRaised,
+            ]}
+            onPointerEnter={
+              rightAccessoryLabel ? () => showTooltip('__right__') : undefined
+            }
+            onPointerLeave={
+              rightAccessoryLabel ? () => hideTooltip('__right__') : undefined
+            }
+          >
+            {rightAccessoryLabel && activeTooltipKey === '__right__' ? (
+              <FloatingTooltip label={rightAccessoryLabel} />
+            ) : null}
+            {rightAccessory}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -111,16 +218,67 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm + 4,
   },
   sideSlot: {
+    position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 1,
+  },
+  itemSlot: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  slotRaised: {
+    zIndex: 30,
+  },
+  tooltipContainer: {
+    position: 'absolute',
+    bottom: 54,
+    left: -70,
+    right: -70,
+    alignItems: 'center',
+    zIndex: 40,
+    elevation: 10,
+  },
+  tooltipBubble: {
+    backgroundColor: Colors.midnight,
+    borderWidth: 1,
+    borderColor: Colors.midnightBorder,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs + 1,
+    ...Shadows.floatingNav,
+  },
+  tooltipText: {
+    letterSpacing: 0.1,
+  },
+  tooltipArrow: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 5,
+    borderRightWidth: 5,
+    borderTopWidth: 5,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: Colors.midnight,
   },
   shadowContainer: {
+    position: 'relative',
     borderRadius: Radius.full,
     ...Shadows.floatingNav,
   },
-  blurCapsule: {
+  blurBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     borderRadius: Radius.full,
     overflow: 'hidden',
+  },
+  blurFill: {
+    flex: 1,
   },
   pillInner: {
     flexDirection: 'row',

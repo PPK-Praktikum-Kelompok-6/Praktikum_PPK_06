@@ -76,7 +76,11 @@ export default function AslabTabsLayout() {
     <View style={styles.root}>
       <Tabs
         tabBar={(props) => (
-          <FloatingTabBar {...props} rightAccessory={logoutButton} />
+          <FloatingTabBar
+            {...props}
+            rightAccessory={logoutButton}
+            rightAccessoryLabel="Keluar"
+          />
         )}
         screenOptions={{
           headerShown: false,
