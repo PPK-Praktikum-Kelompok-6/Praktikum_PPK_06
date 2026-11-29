@@ -43,15 +43,12 @@ export default function AslabTabsLayout() {
     return <Redirect href="/" />;
   }
 
-  // Guard RBAC: hanya role ASLAB yang diizinkan di area ini
+  // Guard RBAC: role ASLAB (dan legacy ADMIN yang telah digabung ke ASLAB) diizinkan di area ini
   if (activeUser.role === 'STUDENT') {
     return <Redirect href="/student" />;
   }
   if (activeUser.role === 'ASSISTANT') {
     return <Redirect href="/assistant" />;
-  }
-  if (activeUser.role === 'ADMIN') {
-    return <Redirect href={'/admin' as Href} />;
   }
 
   const handleConfirmLogout = async () => {
@@ -101,7 +98,7 @@ export default function AslabTabsLayout() {
         <Tabs.Screen
           name="labs"
           options={{
-            title: 'Kelola Lab',
+            title: 'Lab & Kelas',
             tabBarIcon: ({ focused, color, size }) => (
               <Icon
                 name={focused ? 'business' : 'business-outline'}
@@ -131,6 +128,19 @@ export default function AslabTabsLayout() {
             tabBarIcon: ({ focused, color, size }) => (
               <Icon
                 name={focused ? 'swap-horizontal' : 'swap-horizontal-outline'}
+                size={size}
+                color={color}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="governance"
+          options={{
+            title: 'Otorisasi',
+            tabBarIcon: ({ focused, color, size }) => (
+              <Icon
+                name={focused ? 'shield-checkmark' : 'shield-checkmark-outline'}
                 size={size}
                 color={color}
               />

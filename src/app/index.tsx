@@ -66,9 +66,7 @@ export default function AuthAndRoleRoute() {
       enrolledClasses: user.enrolledClasses,
     });
 
-    if (user.role === 'ADMIN') {
-      router.replace('/admin' as any);
-    } else if (user.role === 'ASLAB') {
+    if (user.role === 'ADMIN' || user.role === 'ASLAB') {
       router.replace('/aslab' as Href);
     } else if (user.role === 'ASSISTANT') {
       router.replace('/assistant' as Href);
@@ -115,7 +113,7 @@ export default function AuthAndRoleRoute() {
           type: 'success',
           title: 'Pendaftaran Berhasil!',
           message:
-            'Akun Asisten Anda berhasil diajukan dan sedang menunggu persetujuan dari Admin Lab.',
+            'Akun Asisten Anda berhasil diajukan dan sedang menunggu persetujuan dari Aslab.',
         });
         setMode('LOGIN');
       } else {
