@@ -150,12 +150,14 @@ export async function reviewSessionRequest(
     throw new Error('Permohonan perubahan sesi tidak ditemukan.');
   }
 
-  const updates = {
+  const updates: Record<string, any> = {
     status: decision,
     reviewedBy: adminName,
     reviewedAt: new Date().toISOString(),
-    adminNote: adminNote?.trim() || undefined,
   };
+  if (adminNote?.trim()) {
+    updates.adminNote = adminNote.trim();
+  }
 
   if (isFirebaseConfigured) {
     await updateDoc(doc(db, 'session_requests', requestId), updates);
