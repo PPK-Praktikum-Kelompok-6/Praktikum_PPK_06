@@ -47,6 +47,15 @@ const DEFAULT_DEMO_ACCOUNTS: LocalAccountRecord[] = [
     approvalStatus: 'APPROVED',
   },
   {
+    uid: 'aslab-ppk-01',
+    email: 'aslab@praktikum.ac.id',
+    name: 'Asisten Laboratorium PPK',
+    role: 'ASLAB',
+    identifier: 'ASL-01',
+    password: 'password123',
+    approvalStatus: 'APPROVED',
+  },
+  {
     uid: MOCK_USERS[0].id,
     email: 'zaidan@praktikum.ac.id',
     name: MOCK_USERS[0].name,
@@ -339,6 +348,11 @@ export async function signUpUser(
     requestedClass = undefined;
   } else if (profile.role === 'ADMIN') {
     trimmedIdentifier = 'ADM-01';
+    approvalStatus = 'APPROVED';
+  } else if (profile.role === 'ASLAB') {
+    if (!trimmedIdentifier) {
+      trimmedIdentifier = 'ASL-01';
+    }
     approvalStatus = 'APPROVED';
   }
 
