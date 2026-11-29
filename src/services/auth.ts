@@ -36,9 +36,29 @@ interface LocalAccountRecord extends AuthUser {
   password: string;
 }
 
-export function normalizeUserRole(role?: string): UserRole {
-  if (role === 'ADMIN' || role === 'ASLAB') return 'ASLAB';
-  if (role === 'ASSISTANT') return 'ASSISTANT';
+export function normalizeUserRole(
+  role?: string,
+  identifier?: string,
+  email?: string
+): UserRole {
+  const r = (role || '').trim().toUpperCase();
+  if (r === 'ADMIN' || r === 'ASLAB') return 'ASLAB';
+  if (r === 'ASSISTANT' || r === 'ASPRAK') return 'ASSISTANT';
+  if (r === 'STUDENT' || r === 'PRAKTIKAN') return 'STUDENT';
+
+  const idf = (identifier || '').trim().toUpperCase();
+  const em = (email || '').trim().toLowerCase();
+  if (
+    idf.startsWith('ADM-') ||
+    idf.startsWith('ASL-') ||
+    em === 'admin@praktikum.ac.id' ||
+    em === 'aslab@praktikum.ac.id'
+  ) {
+    return 'ASLAB';
+  }
+  if (idf.startsWith('AST-')) {
+    return 'ASSISTANT';
+  }
   return 'STUDENT';
 }
 
@@ -259,7 +279,7 @@ export async function getUserProfile(uid: string): Promise<AuthUser | null> {
           uid,
           email: data.email || '',
           name: data.name || 'Pengguna Praktikum',
-          role: normalizeUserRole(data.role),
+          role: normalizeUserRole(data.role, data.identifier, data.email),
           identifier: data.identifier || '-',
           enrolledClasses: data.enrolledClasses,
           approvalStatus: data.approvalStatus || 'APPROVED',
@@ -574,7 +594,7 @@ export function subscribeAllUsers(
             return {
               uid: d.id,
               ...raw,
-              role: normalizeUserRole(raw.role),
+              role: normalizeUserRole(raw.role, raw.identifier, raw.email),
             };
           });
           list.sort((a, b) => {
