@@ -41,6 +41,7 @@ import {
   PracticalSession,
   SessionStatus,
 } from '@/types/attendance';
+import { isPresentAttendanceRecord } from '@/utils/lateness';
 
 type FilterOption = 'ALL' | SessionStatus;
 
@@ -247,10 +248,11 @@ export default function StudentScheduleRoute() {
   };
 
   const hasAttended = (sessionId: string) => {
-    return (
-      studentAttendance.some((r) => r.sessionId === sessionId) ||
-      isAlreadyAttended(sessionId, currentUser.id)
-    );
+    const matched = studentAttendance.find((r) => r.sessionId === sessionId);
+    if (matched) {
+      return isPresentAttendanceRecord(matched);
+    }
+    return isAlreadyAttended(sessionId, currentUser.id);
   };
 
   const getPermitStatus = (

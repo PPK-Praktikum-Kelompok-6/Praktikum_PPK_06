@@ -59,11 +59,6 @@ import {
   isPresentAttendanceRecord,
 } from '@/utils/lateness';
 
-type LabWithPolicy = LabLocation & {
-  gracePeriodMinutes?: number;
-  fineAmount?: number;
-};
-
 export default function AssistantSessionDetailRoute() {
   const { currentUser } = useCurrentUser();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -95,7 +90,7 @@ export default function AssistantSessionDetailRoute() {
   const [feedbackMessage, setFeedbackMessage] = useState('');
 
   // Informasi Kebijakan Lokasi, Grace Period, & Denda Laboratorium (Read-Only dari Aslab — SRS-S4-03)
-  const [currentLab, setCurrentLab] = useState<LabWithPolicy | null>(null);
+  const [currentLab, setCurrentLab] = useState<LabLocation | null>(null);
 
   // Real-time listener dokumen sesi praktikum dari Firestore
   useEffect(() => {
@@ -961,7 +956,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
-    backgroundColor: 'rgba(37, 99, 235, 0.35)',
+    backgroundColor: 'rgba(124, 92, 255, 0.32)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.25)',
     paddingHorizontal: Spacing.sm,

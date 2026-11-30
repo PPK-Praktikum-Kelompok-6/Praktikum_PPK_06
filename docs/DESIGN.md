@@ -1,7 +1,7 @@
 # Dokumentasi UI Design System
 
 > **Owner:** Crystiano Bayu Satya Alves (NIM: 24060124140130)  
-> **Tema:** Royal Violet & Cotap Midnight (Terinspirasi dari referensi Cotap / Mobbins)  
+> **Tema:** Dual-Tone Prakto — Royal Indigo-Violet & Cotap Midnight + Aksen Cobalt Blue  
 > **Target Platform:** iOS, Android, Web (Expo SDK 58 · React Native 0.88)
 
 Dokumen ini merupakan panduan dan spesifikasi standar visual untuk seluruh anggota kelompok (Zaidan, Bayu, Bahir). Seluruh komponen antarmuka harus mematuhi token dan aturan di bawah ini agar konsistensi aplikasi presensi tetap seragam.
@@ -38,29 +38,33 @@ Dokumen ini merupakan panduan dan spesifikasi standar visual untuk seluruh anggo
 | `Colors.primary` | `#5838DF` | Warna utama brand (Electric Royal Indigo-Violet), tombol aksi utama |
 | `Colors.primaryDark` | `#371C96` | Aksen ungu-indigo pekat |
 | `Colors.primaryLight` | `#7C5CFF` | Aksen terang, highlight interaktif |
-| `Colors.heroGradient` | `radial-gradient(...) + linear-gradient(...)` | Gradasi Hero Card Cotap dengan spotlight glow di kiri atas |
+| `Colors.heroGradient` | `radial-gradient(...) + linear-gradient(...)` | Gradasi Hero Card dual-tone Indigo-Violet–Cobalt dengan spotlight glow |
 | `Colors.primaryBg` | `#EDE9FE` | Latar belakang tombol sekunder & badge lavender halus |
+| `Colors.primaryBorder` | `#DDD6FE` | Border halus elemen primer & badge |
 | `Colors.primaryGhost` | `#F5F3FF` | Latar selang-seling item list |
+| `Colors.ambientViolet` | `rgba(124, 92, 255, 0.12)` | Ornamen ambient mesh ungu lembut |
+| `Colors.ambientIndigo` | `rgba(37, 99, 235, 0.09)` | Ornamen ambient mesh aksen Cobalt Blue lembut |
 | `Colors.background` | `#F4F3FA` | Latar belakang utama aplikasi (Soft Lavender-Slate) |
 | `Colors.surface` | `#FFFFFF` | Latar belakang card flat & modal sheet |
-| `Colors.glassSurface` | `rgba(255,255,255,0.72)` | Permukaan kaca buram (`Card variant="glass"`) |
-| `Colors.glassSurfaceStrong`| `rgba(255,255,255,0.84)`| Permukaan kaca terang (`Card variant="default"`) |
-| `Colors.glassBorder` | `rgba(255,255,255,0.88)` | Specular white border pada kartu kaca |
+| `Colors.glassSurface` | `rgba(255, 255, 255, 0.88)` | Permukaan kaca buram (`Card variant="glass"`) |
+| `Colors.glassSurfaceStrong`| `rgba(255, 255, 255, 0.95)`| Permukaan kaca terang (`Card variant="default"`) |
+| `Colors.glassBorder` | `rgba(255, 255, 255, 0.90)` | Specular white border pada kartu kaca |
 | `Colors.surfaceSecondary`| `#F1F5F9`| Latar belakang track progress bar, tombol abu-abu |
 | `Colors.text` | `#0F172A` | Teks judul utama & angka (Slate 900) |
 | `Colors.textSecondary` | `#475569` | Teks keterangan sedang (Slate 600) |
 | `Colors.textMuted` | `#64748B` | Teks caption, tanggal, status pasif (Slate 500) |
 | `Colors.textWhite` | `#FFFFFF` | Teks di atas hero card atau tombol primer |
 | `Colors.border` | `#E2E8F0` | Border tipis pembatas card dan input |
-| `Colors.glassHighlight` | `rgba(255,255,255,0.28)`| Highlight border putih pada card midnight |
+| `Colors.glassHighlight` | `rgba(255, 255, 255, 0.24)`| Highlight border putih pada card midnight |
 | `Colors.success` | `#166534` | Teks status `OPEN` / Presensi Berhasil |
-| `Colors.successBg` | `#DCFCE7` | Latar status `OPEN` |
+| `Colors.successBg` | `#ECFDF5` | Latar status `OPEN` |
 | `Colors.warning` | `#92400E` | Teks status `WAITING` / Peringatan |
-| `Colors.warningBg` | `#FEF3C7` | Latar status `WAITING` |
-| `Colors.danger` | `#991B1B` | Teks status error / Tutup sesi |
-| `Colors.dangerBg` | `#FEE2E2` | Latar status error |
-| `Colors.info` | `#1E40AF` | Teks status `ATTENDED` / Hadir |
-| `Colors.infoBg` | `#DBEAFE` | Latar status `ATTENDED` |
+| `Colors.warningBg` | `#FFFBEB` | Latar status `WAITING` |
+| `Colors.danger` | `#DC2626` | Teks status error / Tutup sesi |
+| `Colors.dangerBg` | `#FEF2F2` | Latar status error |
+| `Colors.info` | `#2563EB` | Aksen Cobalt Blue untuk status informatif (`ATTENDED` / info badge) |
+| `Colors.infoBg` | `#EFF6FF` | Latar status informatif (`ATTENDED` / info) |
+| `Colors.infoBorder` | `#BFDBFE` | Border status informatif Cobalt Blue |
 
 ### 2.2 Tipografi (Typography)
 

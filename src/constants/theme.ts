@@ -1,28 +1,28 @@
 /**
  * Design System Tokens (owner: Bayu)
- * Royal Indigo-Violet & Cotap Midnight Theme with Frosted Glassmorphism & WCAG AA compliance.
+ * Dual-Tone Prakto Theme: Royal Indigo-Violet (#5838DF) & Cotap Midnight (#210F63) + Cobalt Blue (#2563EB) functional accent with Frosted Glassmorphism & WCAG AA compliance.
  * Import from here instead of hardcoding raw values.
  */
 
 export const Colors = {
-  // Brand - Modern Electric Cobalt & Royal Tech Blue (Clean, Elegant, Professional)
-  primary: '#2563EB',
-  primaryDark: '#1D4ED8',
-  primaryLight: '#3B82F6',
-  primaryBg: '#EFF6FF',
-  primaryBorder: '#BFDBFE',
-  primaryGhost: '#F8FAFC',
-  rippleOuter: '#DBEAFE',
-  rippleMid: '#BFDBFE',
+  // Brand - Royal Indigo-Violet (Primary) + Cobalt Blue functional accent
+  primary: '#5838DF',
+  primaryDark: '#371C96',
+  primaryLight: '#7C5CFF',
+  primaryBg: '#EDE9FE',
+  primaryBorder: '#DDD6FE',
+  primaryGhost: '#F5F3FF',
+  rippleOuter: '#F3E8FF',
+  rippleMid: '#DDD6FE',
 
-  // Dark Hero & Glass surfaces (Modern Deep Slate-900 / Navy)
-  midnight: '#0F172A',
-  midnightSurface: '#1E293B',
-  midnightBorder: 'rgba(255, 255, 255, 0.12)',
-  glassHighlight: 'rgba(255, 255, 255, 0.22)',
-  glassOverlay: 'rgba(255, 255, 255, 0.08)',
+  // Dark Hero & Glass surfaces (Cotap Midnight + Dual-Tone Violet-Cobalt Hero)
+  midnight: '#210F63',
+  midnightSurface: '#391E9E',
+  midnightBorder: 'rgba(255, 255, 255, 0.14)',
+  glassHighlight: 'rgba(255, 255, 255, 0.24)',
+  glassOverlay: 'rgba(255, 255, 255, 0.09)',
   heroGradient:
-    'radial-gradient(circle at 14% 12%, rgba(191, 219, 254, 0.50) 0%, rgba(96, 165, 250, 0.28) 32%, rgba(37, 99, 235, 0.12) 58%, rgba(15, 23, 42, 0) 82%), linear-gradient(135deg, #1D4ED8 0%, #1E3A8A 52%, #0F172A 100%)',
+    'radial-gradient(circle at 14% 12%, rgba(167, 139, 250, 0.52) 0%, rgba(96, 165, 250, 0.26) 34%, rgba(88, 56, 223, 0.14) 58%, rgba(33, 15, 99, 0) 82%), linear-gradient(135deg, #4C2BE0 0%, #2F289C 52%, #1E0E5C 100%)',
 
   // Light Frosted Glassmorphism tokens
   glassSurface: 'rgba(255, 255, 255, 0.88)',
@@ -31,11 +31,11 @@ export const Colors = {
   glassPillTint: 'rgba(255, 255, 255, 0.60)',
   glassInactiveCircle: 'rgba(255, 255, 255, 0.55)',
   glassActiveBorder: 'rgba(255, 255, 255, 0.40)',
-  ambientViolet: 'rgba(59, 130, 246, 0.12)',
-  ambientIndigo: 'rgba(37, 99, 235, 0.08)',
+  ambientViolet: 'rgba(124, 92, 255, 0.12)',
+  ambientIndigo: 'rgba(37, 99, 235, 0.09)',
 
-  // Neutral Backgrounds & Surfaces (Modern Cool Slate-50)
-  background: '#F8FAFC',
+  // Neutral Backgrounds & Surfaces (Soft Lavender-Slate)
+  background: '#F4F3FA',
   surface: '#FFFFFF',
   surfaceSecondary: '#F1F5F9',
   surfaceMuted: '#E2E8F0',
@@ -51,7 +51,7 @@ export const Colors = {
   // Borders & Dividers
   border: '#E2E8F0',
   borderLight: '#F1F5F9',
-  borderFocus: '#2563EB',
+  borderFocus: '#5838DF',
 
   // Status & Badges (WCAG AA compliant contrast ratios >= 4.5:1)
   success: '#166534',
@@ -66,14 +66,14 @@ export const Colors = {
   dangerBg: '#FEF2F2',
   dangerBorder: '#FECACA',
 
-  info: '#0284C7',
-  infoBg: '#F0F9FF',
-  infoBorder: '#BAE6FD',
+  info: '#2563EB',
+  infoBg: '#EFF6FF',
+  infoBorder: '#BFDBFE',
 
   // Floating tab bar (Frosted Glass)
   tabBarBg: 'rgba(255, 255, 255, 0.80)',
   tabBarBorder: 'rgba(255, 255, 255, 0.92)',
-  tabBarActiveBg: '#2563EB',
+  tabBarActiveBg: '#5838DF',
   tabBarInactiveBg: 'rgba(255, 255, 255, 0.60)',
   tabBarActiveTint: '#FFFFFF',
   tabBarInactiveTint: '#475569',
@@ -131,21 +131,21 @@ export const Shadows = {
     elevation: 1,
   },
   md: {
-    shadowColor: '#0F172A',
+    shadowColor: '#210F63',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 3,
   },
   lg: {
-    shadowColor: '#0F172A',
+    shadowColor: '#210F63',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
     shadowRadius: 20,
     elevation: 6,
   },
   floatingNav: {
-    shadowColor: '#0F172A',
+    shadowColor: '#210F63',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
     shadowRadius: 24,

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ppk_project2",
+    "name": "Prakto",
     "slug": "ppk_project2",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,7 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Aplikasi membutuhkan akses lokasi untuk menampilkan posisi Anda pada peta laboratorium dan memvalidasi radius presensi praktikum."
+        "NSLocationWhenInUseUsageDescription": "Prakto membutuhkan akses lokasi untuk menampilkan posisi Anda pada peta laboratorium dan memvalidasi radius presensi praktikum."
       }
     },
     "android": {
@@ -37,7 +37,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#5838DF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -45,15 +45,15 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Izinkan aplikasi mengakses lokasi Anda untuk menampilkan peta laboratorium interaktif dan validasi radius presensi.",
-          "locationWhenInUsePermission": "Izinkan aplikasi mengakses lokasi Anda saat digunakan untuk menampilkan posisi pada peta laboratorium."
+          "locationAlwaysAndWhenInUsePermission": "Izinkan Prakto mengakses lokasi Anda untuk menampilkan peta laboratorium interaktif dan validasi radius presensi.",
+          "locationWhenInUsePermission": "Izinkan Prakto mengakses lokasi Anda saat digunakan untuk menampilkan posisi pada peta laboratorium."
         }
       ],
       [
         "expo-notifications",
         {
           "icon": "./assets/images/icon.png",
-          "color": "#2563EB"
+          "color": "#5838DF"
         }
       ],
       "expo-sharing"

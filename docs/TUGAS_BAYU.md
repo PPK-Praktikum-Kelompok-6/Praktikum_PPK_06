@@ -123,11 +123,11 @@ export async function waiveFineForExcusedAbsence(
 
 ## 5. Checklist Eksekusi Step-by-Step (Sprint 4)
 
-- [ ] **Langkah 1**: Buat branch `feat/bayu/asprak-session-lateness-fines` dari `dev`.
-- [ ] **Langkah 2**: Perbarui `src/types/attendance.ts` (tambah `'ASLAB'`, `AttendancePunctuality`, serta field `attendanceStatus`, `lateMinutes`, `fineId`).
-- [ ] **Langkah 3**: Buat pure function `src/utils/lateness.ts` untuk evaluasi *grace period* (pastikan kasus batas tepat di akhir masa toleransi tetap `ON_TIME`).
-- [ ] **Langkah 4**: Buat `src/services/fines.ts` dengan proteksi ID deterministik `fine_${sessionId}_${studentId}` (1 kejadian = 1 tagihan) dan fungsi pembebasan denda `WAIVED`.
-- [ ] **Langkah 5**: Integrasikan evaluasi keterlambatan & pembuatan denda ke `src/services/attendance.ts` serta *excused absence* ke `src/services/permits.ts`.
-- [ ] **Langkah 6**: Buat komponen `src/features/fines/components/LatenessBadge.tsx` menggunakan token `Colors.*` di `src/constants/theme.ts`.
-- [ ] **Langkah 7**: Rapikan ruang kerja Asprak (`src/app/assistant/**`) agar fokus pada kelas/sesi tanggung jawabnya, real-time sync buka/tutup sesi, dan menghapus akses distribusi praktikan / konfigurasi seluruh lab.
-- [ ] **Langkah 8**: Jalankan `npx tsc --noEmit` & `npx expo lint`, lalu ajukan Pull Request ke `dev`.
+- [x] **Langkah 1**: Integrasi pada branch kerja Sprint 4 (`main` / `feat/bayu/asprak-session-lateness-fines`).
+- [x] **Langkah 2**: Perbarui `src/types/attendance.ts` (tambah `'ASLAB'`, `AttendancePunctuality`, serta field `attendanceStatus`, `lateMinutes`, `fineId`).
+- [x] **Langkah 3**: Buat pure function `src/utils/lateness.ts` untuk evaluasi *grace period* (pastikan kasus batas tepat di akhir masa toleransi tetap `ON_TIME`).
+- [x] **Langkah 4**: Buat `src/services/fines.ts` dengan proteksi ID deterministik `fine_${sessionId}_${studentId}` (1 kejadian = 1 tagihan), integrasi `notifyFineCreated`, dan fungsi pembebasan denda `WAIVED`.
+- [x] **Langkah 5**: Integrasikan evaluasi keterlambatan & pembuatan denda ke `src/services/attendance.ts` serta *excused absence* ke `src/services/permits.ts`.
+- [x] **Langkah 6**: Buat komponen `src/features/fines/components/LatenessBadge.tsx` menggunakan token `Colors.*` di `src/constants/theme.ts`.
+- [x] **Langkah 7**: Rapikan ruang kerja Asprak (`src/app/assistant/**`) agar fokus pada kelas/sesi tanggung jawabnya, real-time sync buka/tutup sesi, dan menghapus akses distribusi praktikan / konfigurasi seluruh lab.
+- [x] **Langkah 8**: Jalankan `npx tsc --noEmit`, `npx expo lint`, & `npx tsx scripts/test-lateness-fines.ts` lalu integrasikan ke `main`.

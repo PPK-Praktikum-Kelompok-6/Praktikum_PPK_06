@@ -291,7 +291,7 @@ export function InteractiveLabMap({
                   : Colors.warning;
 
                 const fillColor = isSelected
-                  ? 'rgba(37, 99, 235, 0.16)'
+                  ? 'rgba(88, 56, 223, 0.16)'
                   : hasOngoing
                   ? 'rgba(5, 150, 105, 0.16)'
                   : 'rgba(217, 119, 6, 0.12)';

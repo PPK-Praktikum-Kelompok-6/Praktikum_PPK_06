@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Href, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -14,6 +14,7 @@ import {
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { CustomButton } from '@/components/ui/CustomButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { Icon } from '@/components/ui/Icon';
@@ -50,11 +51,6 @@ import {
   isPresentAttendanceRecord,
 } from '@/utils/lateness';
 
-type LabWithPolicy = LabLocation & {
-  gracePeriodMinutes?: number;
-  fineAmount?: number;
-};
-
 export default function StudentCheckInRoute() {
   const params = useLocalSearchParams<{ id?: string }>();
   const sessionId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -73,7 +69,7 @@ export default function StudentCheckInRoute() {
   const [allClasses, setAllClasses] = useState<PracticalClass[]>([]);
   const [myPermits, setMyPermits] = useState<PermitRequest[]>([]);
   const [myFine, setMyFine] = useState<FineRecord | null>(null);
-  const [labLocation, setLabLocation] = useState<LabWithPolicy | null>(null);
+  const [labLocation, setLabLocation] = useState<LabLocation | null>(null);
 
   // Geolocation states
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
@@ -709,10 +705,29 @@ export default function StudentCheckInRoute() {
                   size="md"
                 />
                 {attendedRecord.attendanceStatus === 'LATE' ? (
-                  <AppText variant="caption" color={Colors.textSecondary}>
-                    Anda check-in melewati toleransi {effectiveGracePeriod} menit. Tagihan denda tetap{' '}
-                    {formatRupiah(myFine?.amount ?? effectiveFineAmount)} tercatat (status tetap Terlambat setelah pembayaran).
-                  </AppText>
+                  <>
+                    <AppText variant="caption" color={Colors.textSecondary}>
+                      Anda check-in melewati toleransi {effectiveGracePeriod} menit. Tagihan denda tetap{' '}
+                      {formatRupiah(myFine?.amount ?? effectiveFineAmount)} tercatat (status tetap Terlambat setelah pembayaran).
+                    </AppText>
+                    {!myFine ||
+                    myFine.status === 'UNPAID' ||
+                    myFine.status === 'PENDING' ? (
+                      <CustomButton
+                        title="Lihat & Bayar Denda"
+                        variant="outline"
+                        size="sm"
+                        onPress={() =>
+                          router.push(
+                            (myFine?.id
+                              ? `/student/payment/${myFine.id}`
+                              : '/student/fines') as Href
+                          )
+                        }
+                        style={styles.payFineBtn}
+                      />
+                    ) : null}
+                  </>
                 ) : (
                   <AppText variant="caption" color={Colors.textSecondary}>
                     Presensi tercatat tepat waktu di dalam masa toleransi. Tidak ada tagihan denda.
@@ -980,5 +995,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     gap: Spacing.sm,
+  },
+  payFineBtn: {
+    marginTop: Spacing.xs,
   },
 });

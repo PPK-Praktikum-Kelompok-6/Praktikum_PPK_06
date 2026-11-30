@@ -17,6 +17,7 @@ import {
 import { subscribeStudentSessions } from '@/services/sessions';
 import { useAttendance, useCurrentUser, useSessions } from '@/store/hooks';
 import { AttendanceRecord, PracticalSession } from '@/types/attendance';
+import { isPresentAttendanceRecord } from '@/utils/lateness';
 
 export default function StudentHistoryRoute() {
   const { currentUser } = useCurrentUser();
@@ -86,6 +87,7 @@ export default function StudentHistoryRoute() {
   const historyRecords = Array.from(combinedMap.values()).sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
   );
+  const presentCount = historyRecords.filter(isPresentAttendanceRecord).length;
 
   const handleOpenDetail = (sessionId: string) => {
     router.push(`/student/attendance/${sessionId}` as Href);
@@ -123,7 +125,7 @@ export default function StudentHistoryRoute() {
           </AppText>
         </View>
         <Badge
-          label={`${historyRecords.length} Hadir`}
+          label={`${presentCount} Hadir`}
           variant="attended"
           size="sm"
           showDot
