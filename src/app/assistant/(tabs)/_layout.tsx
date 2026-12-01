@@ -50,11 +50,8 @@ export default function AssistantTabsLayout() {
     return <Redirect href="/student" />;
   }
 
-  // Guard RBAC Admin & Aslab
-  if (activeUser.role === 'ADMIN') {
-    return <Redirect href={'/admin' as any} />;
-  }
-  if (activeUser.role === 'ASLAB') {
+  // Guard RBAC Aslab (gabungan Admin & Aslab)
+  if (activeUser.role === 'ADMIN' || activeUser.role === 'ASLAB') {
     return <Redirect href={'/aslab' as Href} />;
   }
 
@@ -83,7 +80,11 @@ export default function AssistantTabsLayout() {
     <View style={styles.root}>
       <Tabs
         tabBar={(props) => (
-          <FloatingTabBar {...props} rightAccessory={logoutButton} />
+          <FloatingTabBar
+            {...props}
+            rightAccessory={logoutButton}
+            rightAccessoryLabel="Keluar"
+          />
         )}
         screenOptions={{
           headerShown: false,

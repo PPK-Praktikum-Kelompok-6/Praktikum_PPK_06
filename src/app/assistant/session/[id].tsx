@@ -283,9 +283,9 @@ export default function AssistantSessionDetailRoute() {
 
       setChangeModalVisible(false);
       setFeedbackType('success');
-      setFeedbackTitle('Permohonan Terkirim ke Admin');
+      setFeedbackTitle('Permohonan Terkirim ke Aslab');
       setFeedbackMessage(
-        `Permintaan ${changeType === 'DELETE' ? 'penghapusan' : 'penjadwalan ulang'} sesi praktikum telah dikirim ke Administrator dan menunggu otorisasi.`
+        `Permintaan ${changeType === 'DELETE' ? 'penghapusan' : 'penjadwalan ulang'} sesi praktikum telah dikirim ke Aslab dan menunggu otorisasi.`
       );
       setFeedbackVisible(true);
     } catch (err: any) {
@@ -541,14 +541,14 @@ export default function AssistantSessionDetailRoute() {
           </AppText>
         </View>
         <AppText variant="caption" color={Colors.textMuted} style={styles.governanceDesc}>
-          Setiap perubahan jadwal (reschedule) atau penghapusan sesi wajib mendapatkan persetujuan dari Administrator Lab.
+          Setiap perubahan jadwal (reschedule) atau penghapusan sesi wajib mendapatkan persetujuan dari Aslab.
         </AppText>
 
         {session.pendingChangeRequest ? (
           <View style={styles.pendingNoticeBox}>
             <Icon name="time-outline" size={16} color={Colors.warning} />
             <AppText variant="caption" weight="semibold" color={Colors.warning} style={styles.flexText}>
-              Sesi ini sedang menunggu persetujuan Admin untuk{' '}
+              Sesi ini sedang menunggu persetujuan Aslab untuk{' '}
               {session.pendingChangeRequest === 'DELETE' ? 'penghapusan' : 'reschedule'}.
             </AppText>
           </View>
@@ -812,8 +812,8 @@ export default function AssistantSessionDetailRoute() {
               >
                 <AppText variant="title" weight="bold">
                   {changeType === 'DELETE'
-                    ? 'Ajukan Izin Hapus Sesi ke Admin'
-                    : 'Ajukan Izin Reschedule Sesi ke Admin'}
+                    ? 'Ajukan Izin Hapus Sesi ke Aslab'
+                    : 'Ajukan Izin Reschedule Sesi ke Aslab'}
                 </AppText>
                 <AppText variant="caption" color={Colors.textSecondary} style={styles.changeModalSub}>
                   Sesi praktikum {session.courseName} ({session.classCode})
@@ -852,7 +852,7 @@ export default function AssistantSessionDetailRoute() {
                   <TextInput
                     value={changeReason}
                     onChangeText={setChangeReason}
-                    placeholder="Jelaskan alasan pengajuan kepada admin lab..."
+                    placeholder="Jelaskan alasan pengajuan kepada Aslab..."
                     placeholderTextColor={Colors.textLight}
                     multiline
                     numberOfLines={3}

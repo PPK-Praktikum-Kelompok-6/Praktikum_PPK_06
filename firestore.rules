@@ -14,11 +14,17 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
-    function isAdmin() {
+    function isAslab() {
       return isSignedIn() && (
+        request.auth.token.role == 'ASLAB' ||
         request.auth.token.role == 'ADMIN' ||
+        getUserRole() == 'ASLAB' ||
         getUserRole() == 'ADMIN'
       );
+    }
+
+    function isAdmin() {
+      return isAslab();
     }
 
     function isAssistant() {

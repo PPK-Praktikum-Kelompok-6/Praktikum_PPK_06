@@ -36,13 +36,39 @@ interface LocalAccountRecord extends AuthUser {
   password: string;
 }
 
+export function normalizeUserRole(
+  role?: string,
+  identifier?: string,
+  email?: string
+): UserRole {
+  const r = (role || '').trim().toUpperCase();
+  if (r === 'ADMIN' || r === 'ASLAB') return 'ASLAB';
+  if (r === 'ASSISTANT' || r === 'ASPRAK') return 'ASSISTANT';
+  if (r === 'STUDENT' || r === 'PRAKTIKAN') return 'STUDENT';
+
+  const idf = (identifier || '').trim().toUpperCase();
+  const em = (email || '').trim().toLowerCase();
+  if (
+    idf.startsWith('ADM-') ||
+    idf.startsWith('ASL-') ||
+    em === 'admin@praktikum.ac.id' ||
+    em === 'aslab@praktikum.ac.id'
+  ) {
+    return 'ASLAB';
+  }
+  if (idf.startsWith('AST-')) {
+    return 'ASSISTANT';
+  }
+  return 'STUDENT';
+}
+
 const DEFAULT_DEMO_ACCOUNTS: LocalAccountRecord[] = [
   {
     uid: 'XrAUkALRqxeKOSjBxpgCDCGQ4Bn2',
     email: 'admin@praktikum.ac.id',
-    name: 'Administrator Lab PPK',
-    role: 'ADMIN',
-    identifier: 'ADM-01',
+    name: 'Aslab PPK',
+    role: 'ASLAB',
+    identifier: 'ASL-00',
     password: 'password123',
     approvalStatus: 'APPROVED',
   },
@@ -253,7 +279,7 @@ export async function getUserProfile(uid: string): Promise<AuthUser | null> {
           uid,
           email: data.email || '',
           name: data.name || 'Pengguna Praktikum',
-          role: (data.role as UserRole) || 'STUDENT',
+          role: normalizeUserRole(data.role, data.identifier, data.email),
           identifier: data.identifier || '-',
           enrolledClasses: data.enrolledClasses,
           approvalStatus: data.approvalStatus || 'APPROVED',
@@ -481,7 +507,7 @@ export async function signInUser(
     if (resolvedUser.approvalStatus === 'PENDING_ADMIN') {
       await signOutUser();
       throw new Error(
-        'Akun Asisten Anda sedang menunggu persetujuan dari Admin Lab.'
+        'Akun Asisten Anda sedang menunggu persetujuan dari Aslab.'
       );
     }
     if (resolvedUser.approvalStatus === 'PENDING_ASSISTANT') {
@@ -516,7 +542,7 @@ export async function signInUser(
 
   if (matched.approvalStatus === 'PENDING_ADMIN') {
     throw new Error(
-      'Akun Asisten Anda sedang menunggu persetujuan dari Admin Lab.'
+      'Akun Asisten Anda sedang menunggu persetujuan dari Aslab.'
     );
   }
   if (matched.approvalStatus === 'PENDING_ASSISTANT') {
@@ -563,10 +589,14 @@ export function subscribeAllUsers(
       const unsub = onSnapshot(
         q,
         (snap) => {
-          const list: AuthUser[] = snap.docs.map((d) => ({
-            uid: d.id,
-            ...(d.data() as Omit<AuthUser, 'uid'>),
-          }));
+          const list: AuthUser[] = snap.docs.map((d) => {
+            const raw = d.data() as Omit<AuthUser, 'uid'>;
+            return {
+              uid: d.id,
+              ...raw,
+              role: normalizeUserRole(raw.role, raw.identifier, raw.email),
+            };
+          });
           list.sort((a, b) => {
             const roleOrder: Record<UserRole, number> = {
               ADMIN: 0,

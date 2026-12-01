@@ -45,8 +45,8 @@ export default function AdminTabsLayout() {
     return <Redirect href="/" />;
   }
 
-  // Guard RBAC Admin
-  if (activeUser.role === 'ASLAB') {
+  // Peran Admin dan Aslab telah digabung menjadi satu portal Aslab
+  if (activeUser.role === 'ADMIN' || activeUser.role === 'ASLAB') {
     return <Redirect href={'/aslab' as Href} />;
   }
   if (activeUser.role === 'STUDENT') {
