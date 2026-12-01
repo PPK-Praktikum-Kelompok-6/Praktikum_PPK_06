@@ -140,13 +140,14 @@ export function groupSessionsByDate(
 }
 
 /**
- * Filter sesi berdasarkan mata kuliah/praktikum, kode kelas, dan status sesi.
+ * Filter sesi berdasarkan mata kuliah/praktikum, kode kelas, status sesi, dan kata kunci pencarian.
  */
 export function filterSessionsForAslab(
   sessions: PracticalSession[],
   courseFilter: string,
   classFilter: string,
-  statusFilter: 'ALL' | SessionStatus = 'ALL'
+  statusFilter: 'ALL' | SessionStatus = 'ALL',
+  searchQuery: string = ''
 ): PracticalSession[] {
   const normCourse =
     courseFilter && courseFilter !== 'ALL'
@@ -154,6 +155,7 @@ export function filterSessionsForAslab(
       : '';
   const normClass =
     classFilter && classFilter !== 'ALL' ? classFilter.trim().toUpperCase() : '';
+  const q = searchQuery.trim().toLowerCase();
 
   return sessions.filter((s) => {
     if (normCourse) {
@@ -166,17 +168,22 @@ export function filterSessionsForAslab(
     if (statusFilter !== 'ALL' && s.status !== statusFilter) {
       return false;
     }
+    if (q) {
+      const haystack = `${s.courseName || ''} ${s.classCode || ''} ${s.room || ''} ${s.assistantName || ''} ${s.date || ''}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
     return true;
   });
 }
 
 /**
- * Filter daftar kelas berdasarkan mata kuliah dan kode kelas.
+ * Filter daftar kelas berdasarkan mata kuliah, kode kelas, dan kata kunci pencarian.
  */
 export function filterClassesForAslab(
   classes: PracticalClass[],
   courseFilter: string,
-  classFilter: string
+  classFilter: string,
+  searchQuery: string = ''
 ): PracticalClass[] {
   const normCourse =
     courseFilter && courseFilter !== 'ALL'
@@ -184,6 +191,7 @@ export function filterClassesForAslab(
       : '';
   const normClass =
     classFilter && classFilter !== 'ALL' ? classFilter.trim().toUpperCase() : '';
+  const q = searchQuery.trim().toLowerCase();
 
   return classes.filter((c) => {
     if (normCourse) {
@@ -193,23 +201,30 @@ export function filterClassesForAslab(
     if (normClass) {
       if ((c.classCode || '').trim().toUpperCase() !== normClass) return false;
     }
+    if (q) {
+      const assistantText = (c.assistantNames || []).join(' ') || c.assistantName || '';
+      const haystack = `${c.courseName || ''} ${c.classCode || ''} ${c.room || ''} ${assistantText}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
     return true;
   });
 }
 
 /**
- * Filter laboratorium berdasarkan mata kuliah dan kelas terkait (mencocokkan `lab.courseName` atau sesi terkait).
+ * Filter laboratorium berdasarkan mata kuliah, kelas terkait, dan kata kunci pencarian.
  */
 export function filterLabsForAslab(
   labs: LabLocation[],
   sessions: PracticalSession[],
   classes: PracticalClass[],
   courseFilter: string,
-  classFilter: string
+  classFilter: string,
+  searchQuery: string = ''
 ): LabLocation[] {
   const hasCourse = Boolean(courseFilter && courseFilter !== 'ALL');
   const hasClass = Boolean(classFilter && classFilter !== 'ALL');
-  if (!hasCourse && !hasClass) return labs;
+  const q = searchQuery.trim().toLowerCase();
+  if (!hasCourse && !hasClass && !q) return labs;
 
   const normCourse = hasCourse
     ? normalizeCourseName(courseFilter).toLowerCase()
@@ -217,6 +232,12 @@ export function filterLabsForAslab(
   const normClass = hasClass ? classFilter.trim().toUpperCase() : '';
 
   return labs.filter((lab) => {
+    const labMatchesQuery =
+      !q ||
+      `${lab.name || ''} ${lab.building || ''} ${lab.courseName || ''}`
+        .toLowerCase()
+        .includes(q);
+
     const matchesSession = sessions.some((s) => {
       if (!isRoomMatchingLab(s.room, lab)) return false;
       if (
@@ -227,6 +248,10 @@ export function filterLabsForAslab(
       }
       if (normClass && (s.classCode || '').trim().toUpperCase() !== normClass) {
         return false;
+      }
+      if (q && !labMatchesQuery) {
+        const sHaystack = `${s.courseName || ''} ${s.classCode || ''} ${s.room || ''} ${s.assistantName || ''}`.toLowerCase();
+        if (!sHaystack.includes(q)) return false;
       }
       return true;
     });
@@ -244,13 +269,27 @@ export function filterLabsForAslab(
       if (normClass && (c.classCode || '').trim().toUpperCase() !== normClass) {
         return false;
       }
+      if (q && !labMatchesQuery) {
+        const assistantText = (c.assistantNames || []).join(' ') || c.assistantName || '';
+        const cHaystack = `${c.courseName || ''} ${c.classCode || ''} ${c.room || ''} ${assistantText}`.toLowerCase();
+        if (!cHaystack.includes(q)) return false;
+      }
       return true;
     });
 
     if (matchesClass) return true;
 
-    if (hasCourse && !hasClass && lab.courseName) {
-      return normalizeCourseName(lab.courseName).toLowerCase() === normCourse;
+    if (!hasClass) {
+      const courseOk =
+        !hasCourse ||
+        (Boolean(lab.courseName) &&
+          normalizeCourseName(lab.courseName || '').toLowerCase() === normCourse);
+      if (courseOk && q && labMatchesQuery) {
+        return true;
+      }
+      if (hasCourse && !q && lab.courseName) {
+        return normalizeCourseName(lab.courseName).toLowerCase() === normCourse;
+      }
     }
 
     return false;

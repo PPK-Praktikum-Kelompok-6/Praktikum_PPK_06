@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { AuthUser } from '@/services/auth';
 import {
@@ -208,46 +209,30 @@ export function MemberTransferCard({
 
       {/* Langkah 1: Pilih Lab Asal */}
       <Card variant="default" padding="md" style={styles.stepCard}>
-        <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-          1. PILIH LABORATORIUM ASAL
-        </AppText>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.labChipsRow}
-        >
-          {labs.map((lab) => {
+        <SearchablePicker
+          label="1. PILIH LABORATORIUM ASAL"
+          modalTitle="Pilih Laboratorium Asal"
+          placeholder="Pilih laboratorium asal..."
+          searchPlaceholder="Cari nama lab atau mata kuliah..."
+          value={effectiveFromLabId}
+          options={labs.map((lab) => {
             const count =
               memberKind === 'STUDENT'
                 ? (lab.assignedStudentIds ?? []).length
                 : (lab.assignedAssistantIds ?? []).length;
-            const selected = lab.id === effectiveFromLabId;
-            return (
-              <Pressable
-                key={lab.id}
-                onPress={() => {
-                  setFromLabId(lab.id);
-                  setSelectedMemberId('');
-                }}
-                style={[styles.labChip, selected && styles.labChipSelected]}
-              >
-                <AppText
-                  variant="bodySm"
-                  weight="bold"
-                  color={selected ? Colors.textWhite : Colors.text}
-                >
-                  {lab.name}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color={selected ? Colors.textWhiteMuted : Colors.textMuted}
-                >
-                  {count} {memberKind === 'STUDENT' ? 'Praktikan' : 'Asprak'}
-                </AppText>
-              </Pressable>
-            );
+            return {
+              value: lab.id,
+              label: lab.name,
+              subtitle: lab.courseName || lab.building,
+              badgeText: `${count} ${memberKind === 'STUDENT' ? 'Praktikan' : 'Asprak'}`,
+              badgeVariant: count > 0 ? 'primary' : 'closed',
+            };
           })}
-        </ScrollView>
+          onSelect={(labId) => {
+            setFromLabId(labId);
+            setSelectedMemberId('');
+          }}
+        />
       </Card>
 
       {/* Langkah 2: Pilih Anggota */}
@@ -320,41 +305,21 @@ export function MemberTransferCard({
 
       {/* Langkah 3: Pilih Lab Tujuan */}
       <Card variant="default" padding="md" style={styles.stepCard}>
-        <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-          3. PILIH LABORATORIUM TUJUAN
-        </AppText>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.labChipsRow}
-        >
-          {labs
+        <SearchablePicker
+          label="3. PILIH LABORATORIUM TUJUAN"
+          modalTitle="Pilih Laboratorium Tujuan"
+          placeholder="Pilih laboratorium tujuan..."
+          searchPlaceholder="Cari nama lab tujuan..."
+          value={effectiveToLabId}
+          options={labs
             .filter((l) => l.id !== effectiveFromLabId)
-            .map((lab) => {
-              const selected = lab.id === effectiveToLabId;
-              return (
-                <Pressable
-                  key={lab.id}
-                  onPress={() => setToLabId(lab.id)}
-                  style={[styles.labChip, selected && styles.labChipTargetSelected]}
-                >
-                  <AppText
-                    variant="bodySm"
-                    weight="bold"
-                    color={selected ? Colors.textWhite : Colors.text}
-                  >
-                    {lab.name}
-                  </AppText>
-                  <AppText
-                    variant="caption"
-                    color={selected ? Colors.textWhiteMuted : Colors.textMuted}
-                  >
-                    {lab.courseName || lab.building}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-        </ScrollView>
+            .map((lab) => ({
+              value: lab.id,
+              label: lab.name,
+              subtitle: lab.courseName || lab.building,
+            }))}
+          onSelect={setToLabId}
+        />
       </Card>
 
       <CustomButton
@@ -416,28 +381,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.xs,
-  },
-  labChipsRow: {
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  labChip: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    minWidth: 110,
-    gap: 2,
-  },
-  labChipSelected: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primaryDark,
-  },
-  labChipTargetSelected: {
-    backgroundColor: Colors.success,
-    borderColor: Colors.success,
   },
   searchBox: {
     flexDirection: 'row',

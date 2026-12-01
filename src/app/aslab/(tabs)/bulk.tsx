@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { OFFICIAL_COURSES } from '@/constants/courses';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { BulkInsertStagingList } from '@/features/labs/components/BulkInsertStagingList';
@@ -455,81 +456,42 @@ export default function AslabBulkInsertScreen() {
         </View>
 
         {activeKind === 'LABS' ? (
-          <View style={styles.selectorGroup}>
-            <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-              PILIH 1 MATA KULIAH TARGET *
-            </AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsScroll}
-            >
-              {OFFICIAL_COURSES.map((course) => {
-                const selected = course === selectedCourse;
-                return (
-                  <Pressable
-                    key={course}
-                    onPress={() => setSelectedCourse(course)}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                  >
-                    <AppText
-                      variant="caption"
-                      weight={selected ? 'bold' : 'medium'}
-                      color={selected ? Colors.textWhite : Colors.textSecondary}
-                    >
-                      {course}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+          <SearchablePicker
+            label="PILIH 1 MATA KULIAH TARGET *"
+            modalTitle="Pilih Mata Kuliah Target"
+            placeholder="Pilih mata kuliah..."
+            searchPlaceholder="Cari nama mata kuliah..."
+            value={selectedCourse}
+            options={OFFICIAL_COURSES.map((course) => ({
+              value: course,
+              label: course,
+            }))}
+            onSelect={setSelectedCourse}
+          />
         ) : (
-          <View style={styles.selectorGroup}>
-            <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-              PILIH LABORATORIUM TARGET *
-            </AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsScroll}
-            >
-              {labs.map((lab) => {
-                const currentTargetId =
-                  activeKind === 'STUDENTS'
-                    ? selectedLabIdForStudents
-                    : selectedLabIdForAssistants;
-                const selected = lab.id === currentTargetId;
-                return (
-                  <Pressable
-                    key={lab.id}
-                    onPress={() => {
-                      if (activeKind === 'STUDENTS') {
-                        setSelectedLabIdForStudents(lab.id);
-                      } else {
-                        setSelectedLabIdForAssistants(lab.id);
-                      }
-                    }}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                  >
-                    <AppText
-                      variant="caption"
-                      weight={selected ? 'bold' : 'medium'}
-                      color={selected ? Colors.textWhite : Colors.text}
-                    >
-                      {lab.name}
-                    </AppText>
-                    <AppText
-                      variant="caption"
-                      color={selected ? Colors.textWhiteMuted : Colors.textMuted}
-                    >
-                      {lab.courseName || lab.building}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+          <SearchablePicker
+            label="PILIH LABORATORIUM TARGET *"
+            modalTitle="Pilih Laboratorium Target"
+            placeholder="Pilih laboratorium..."
+            searchPlaceholder="Cari nama lab atau mata kuliah..."
+            value={
+              activeKind === 'STUDENTS'
+                ? selectedLabIdForStudents
+                : selectedLabIdForAssistants
+            }
+            options={labs.map((lab) => ({
+              value: lab.id,
+              label: lab.name,
+              subtitle: lab.courseName || lab.building,
+            }))}
+            onSelect={(labId) => {
+              if (activeKind === 'STUDENTS') {
+                setSelectedLabIdForStudents(labId);
+              } else {
+                setSelectedLabIdForAssistants(labId);
+              }
+            }}
+          />
         )}
 
         {/* Tombol Download Template, Upload CSV, & Single Insert Manual */}
@@ -647,26 +609,6 @@ const styles = StyleSheet.create({
   },
   targetHeader: {
     gap: Spacing.xs,
-  },
-  selectorGroup: {
-    gap: Spacing.xs,
-  },
-  chipsScroll: {
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  chip: {
-    paddingVertical: Spacing.xs + 2,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 2,
-  },
-  chipSelected: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primaryDark,
   },
   actionsGrid: {
     flexDirection: 'row',

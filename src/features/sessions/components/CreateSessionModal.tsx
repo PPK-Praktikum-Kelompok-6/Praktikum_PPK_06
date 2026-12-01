@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { Icon } from '@/components/ui/Icon';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { OFFICIAL_COURSES } from '@/constants/courses';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { CreateSessionInput, PracticalClass } from '@/types/attendance';
@@ -245,35 +246,21 @@ export function CreateSessionModal({
                   if (error) setError(null);
                 }}
               />
-              {/* Presets Chips */}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.chipsScroll}
-                contentContainerStyle={styles.chipsRow}
-              >
-                {OFFICIAL_COURSES.map((course) => (
-                  <Pressable
-                    key={course}
-                    style={[
-                      styles.chip,
-                      courseName === course && styles.chipActive,
-                    ]}
-                    onPress={() => {
-                      setCourseName(course);
-                      if (error) setError(null);
-                    }}
-                  >
-                    <AppText
-                      variant="caption"
-                      color={courseName === course ? Colors.textWhite : Colors.textSecondary}
-                      weight={courseName === course ? 'semibold' : 'regular'}
-                    >
-                      {course}
-                    </AppText>
-                  </Pressable>
-                ))}
-              </ScrollView>
+              {/* Dropdown 12 Mata Kuliah Resmi */}
+              <SearchablePicker
+                presentation="inline"
+                placeholder="Pilih cepat dari 12 mata kuliah resmi..."
+                searchPlaceholder="Cari mata kuliah..."
+                value={courseName}
+                options={OFFICIAL_COURSES.map((course) => ({
+                  value: course,
+                  label: course,
+                }))}
+                onSelect={(val) => {
+                  setCourseName(val);
+                  if (error) setError(null);
+                }}
+              />
             </View>
 
             {/* Kelas Praktikum */}
@@ -748,16 +735,6 @@ const styles = StyleSheet.create({
   },
   textArea: {
     minHeight: 70,
-  },
-  chipsScroll: {
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    paddingVertical: Spacing.xxs,
   },
   chipsWrap: {
     flexDirection: 'row',

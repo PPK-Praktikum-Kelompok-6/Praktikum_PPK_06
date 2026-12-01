@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { OFFICIAL_COURSES } from '@/constants/courses';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { LabConfigModal } from '@/features/labs/components/LabConfigModal';
@@ -234,46 +235,20 @@ export default function AslabLabsManagementScreen() {
           />
 
           {/* Filter berdasarkan Mata Kuliah */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterScroll}
-          >
-            <Pressable
-              onPress={() => setCourseFilter('ALL')}
-              style={[
-                styles.filterChip,
-                courseFilter === 'ALL' && styles.filterChipActive,
-              ]}
-            >
-              <AppText
-                variant="caption"
-                weight={courseFilter === 'ALL' ? 'bold' : 'medium'}
-                color={courseFilter === 'ALL' ? Colors.textWhite : Colors.textSecondary}
-              >
-                Semua ({labs.length})
-              </AppText>
-            </Pressable>
-
-            {OFFICIAL_COURSES.map((course) => {
-              const active = courseFilter === course;
-              return (
-                <Pressable
-                  key={course}
-                  onPress={() => setCourseFilter(course)}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                >
-                  <AppText
-                    variant="caption"
-                    weight={active ? 'bold' : 'medium'}
-                    color={active ? Colors.textWhite : Colors.textSecondary}
-                  >
-                    {course}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <SearchablePicker
+            label="FILTER MATA KULIAH"
+            modalTitle="Filter Laboratorium per Mata Kuliah"
+            searchPlaceholder="Cari nama mata kuliah..."
+            value={courseFilter}
+            options={[
+              { value: 'ALL', label: `Semua Mata Kuliah (${labs.length})` },
+              ...OFFICIAL_COURSES.map((course) => ({
+                value: course,
+                label: course,
+              })),
+            ]}
+            onSelect={setCourseFilter}
+          />
 
           {filteredLabs.length === 0 ? (
             <EmptyState
@@ -643,22 +618,6 @@ const styles = StyleSheet.create({
   },
   switchBtnActive: {
     backgroundColor: Colors.primary,
-  },
-  filterScroll: {
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  filterChip: {
-    paddingVertical: Spacing.xs + 2,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  filterChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primaryDark,
   },
   listStack: {
     gap: Spacing.sm,
