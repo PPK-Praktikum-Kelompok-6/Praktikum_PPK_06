@@ -133,13 +133,17 @@ export default function AslabLabsManagementScreen() {
         selectedClass.id,
         selectedClass.classCode,
         ast.uid,
-        ast.name
+        ast.name,
+        {
+          courseName: selectedClass.courseName,
+          room: selectedClass.room,
+        }
       );
       setFeedback({
         visible: true,
         type: 'success',
         title: 'Penugasan Berhasil',
-        message: `Asprak ${ast.name} (${ast.identifier}) berhasil ditetapkan sebagai penanggung jawab Kelas ${selectedClass.classCode}.`,
+        message: `Asprak ${ast.name} (${ast.identifier}) berhasil ditetapkan sebagai penanggung jawab ${selectedClass.courseName || ''} Kelas ${selectedClass.classCode}.`,
       });
       setAssignModalVisible(false);
       setSelectedClass(null);
@@ -148,6 +152,40 @@ export default function AslabLabsManagementScreen() {
         visible: true,
         type: 'error',
         title: 'Gagal Menugaskan Asprak',
+        message: err?.message || 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setSubmittingClass(false);
+    }
+  };
+
+  const handleUnassignAssistant = async () => {
+    if (!selectedClass) return;
+    setSubmittingClass(true);
+    try {
+      await assignAssistantToClass(
+        selectedClass.id,
+        selectedClass.classCode,
+        '',
+        'Belum Ditugaskan',
+        {
+          courseName: selectedClass.courseName,
+          room: selectedClass.room,
+        }
+      );
+      setFeedback({
+        visible: true,
+        type: 'info',
+        title: 'Penugasan Asprak Direset',
+        message: `Penanggung jawab untuk ${selectedClass.courseName || ''} Kelas ${selectedClass.classCode} telah dikosongkan.`,
+      });
+      setAssignModalVisible(false);
+      setSelectedClass(null);
+    } catch (err: any) {
+      setFeedback({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Mengosongkan Asprak',
         message: err?.message || 'Terjadi kesalahan sistem.',
       });
     } finally {
@@ -526,6 +564,16 @@ export default function AslabLabsManagementScreen() {
               );
             })}
           </ScrollView>
+
+          {selectedClass?.assistantId ? (
+            <CustomButton
+              title="Kosongkan Asprak (Reset)"
+              variant="danger"
+              size="sm"
+              loading={submittingClass}
+              onPress={handleUnassignAssistant}
+            />
+          ) : null}
 
           <CustomButton
             title="Tutup"

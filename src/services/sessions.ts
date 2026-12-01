@@ -253,12 +253,15 @@ export function subscribeAssistantSessions(
 ): () => void {
   const firstName = (assistantName || '').toLowerCase().split(' ')[0];
 
-  const filterForAssistant = (allSessions: PracticalSession[]) => {
+  const filterForAssistant = (
+    allSessions: PracticalSession[],
+    classesList: PracticalClass[]
+  ) => {
     const myClassIds = new Set<string>();
     const myCourseClassKeys = new Set<string>();
     const myUntypedClassCodes = new Set<string>();
 
-    localClassesStore.forEach((cls) => {
+    classesList.forEach((cls) => {
       const ids = cls.assistantIds || (cls.assistantId ? [cls.assistantId] : []);
       const names = cls.assistantNames || (cls.assistantName ? [cls.assistantName] : []);
       const isMine =
@@ -293,12 +296,43 @@ export function subscribeAssistantSessions(
 
   if (isFirebaseConfigured && assistantId) {
     try {
+      let latestSessions: PracticalSession[] = [];
+      let latestClasses: PracticalClass[] = [...localClassesStore];
+
+      const emitFiltered = () => {
+        onUpdate(filterForAssistant(latestSessions, latestClasses));
+      };
+
+      const unsubClasses = onSnapshot(
+        query(collection(db, 'classes')),
+        (clsSnap) => {
+          const byId = new Map<string, PracticalClass>();
+          DEFAULT_CLASSES.forEach((def) => byId.set(def.id, normalizePracticalClass(def)));
+          localClassesStore.forEach((loc) => byId.set(loc.id, normalizePracticalClass(loc)));
+          clsSnap.docs.forEach((d) => {
+            const raw = d.data() as Omit<PracticalClass, 'id'>;
+            const existing = byId.get(d.id);
+            byId.set(
+              d.id,
+              normalizePracticalClass({
+                ...(existing || {}),
+                ...raw,
+                id: d.id,
+              } as PracticalClass)
+            );
+          });
+          latestClasses = Array.from(byId.values());
+          emitFiltered();
+        },
+        () => {}
+      );
+
       const q = query(collection(db, 'sessions'));
 
       const unsubscribe = onSnapshot(
         q,
         (snapshot) => {
-          const allSessions: PracticalSession[] = snapshot.docs.map((docSnap) =>
+          latestSessions = snapshot.docs.map((docSnap) =>
             normalizeSessionRecord({
               id: docSnap.id,
               ...(docSnap.data() as Omit<PracticalSession, 'id'>),
@@ -306,17 +340,20 @@ export function subscribeAssistantSessions(
           );
 
           // Periksa dan otomatis tutup sesi yang telah berakhir jam praktikumnya
-          checkAndAutoCloseExpiredSessions(allSessions);
+          checkAndAutoCloseExpiredSessions(latestSessions);
 
-          onUpdate(filterForAssistant(allSessions));
+          emitFiltered();
         },
         (error) => {
           console.warn('Real-time assistant sessions listener error:', error);
-          onUpdate(filterForAssistant(localSessionsStore));
+          onUpdate(filterForAssistant(localSessionsStore, latestClasses));
         }
       );
 
-      return unsubscribe;
+      return () => {
+        unsubClasses();
+        unsubscribe();
+      };
     } catch (err) {
       console.warn('Could not setup Firestore onSnapshot for assistant sessions:', err);
     }
@@ -324,7 +361,7 @@ export function subscribeAssistantSessions(
 
   // Fallback lokal
   const sendLocal = () => {
-    onUpdate(filterForAssistant(localSessionsStore));
+    onUpdate(filterForAssistant(localSessionsStore, localClassesStore));
   };
   sendLocal();
   return subscribeSessions(sendLocal);

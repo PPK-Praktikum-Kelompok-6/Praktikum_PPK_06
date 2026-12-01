@@ -200,7 +200,7 @@ export function subscribeAllClasses(
   if (isFirebaseConfigured) {
     try {
       const q = query(collection(db, 'classes'));
-      let latestRemote: PracticalClass[] = [];
+      let latestRemote: Partial<PracticalClass>[] = [];
 
       const emitMerged = () => {
         const localNow = getLocalClassesStore();
@@ -213,12 +213,21 @@ export function subscribeAllClasses(
           byId.set(loc.id, normalizePracticalClass(loc));
         });
         latestRemote.forEach((rem) => {
-          // Cocokkan juga apabila ada default class dengan classCode & courseName serupa
-          const existingById = byId.get(rem.id);
+          const cleanRem: Partial<PracticalClass> = {};
+          Object.entries(rem).forEach(([k, v]) => {
+            if (v !== undefined) {
+              (cleanRem as any)[k] = v;
+            }
+          });
+          const remId = cleanRem.id || '';
+          const existingById = byId.get(remId);
           if (existingById) {
-            byId.set(rem.id, normalizePracticalClass({ ...existingById, ...rem }));
+            byId.set(
+              remId,
+              normalizePracticalClass({ ...existingById, ...cleanRem })
+            );
           } else {
-            byId.set(rem.id, normalizePracticalClass(rem));
+            byId.set(remId, normalizePracticalClass(cleanRem as PracticalClass));
           }
         });
 
@@ -234,12 +243,10 @@ export function subscribeAllClasses(
       const unsubFirestore = onSnapshot(
         q,
         (snap) => {
-          latestRemote = snap.docs.map((d) =>
-            normalizePracticalClass({
-              id: d.id,
-              ...(d.data() as Omit<PracticalClass, 'id'>),
-            })
-          );
+          latestRemote = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<PracticalClass, 'id'>),
+          }));
           emitMerged();
         },
         (err) => {
@@ -270,20 +277,38 @@ export async function assignAssistantToClass(
   classId: string,
   classCode: string,
   assistantId: string,
-  assistantName: string
+  assistantName: string,
+  metadata?: { courseName?: string; room?: string }
 ): Promise<void> {
   if (isFirebaseConfigured) {
-    await setDoc(
-      doc(db, 'classes', classId),
-      {
-        classCode: classCode.toUpperCase(),
-        assistantId,
-        assistantName,
-        assistantIds: assistantId ? [assistantId] : [],
-        assistantNames: assistantName ? [assistantName] : [],
-      },
-      { merge: true }
-    );
+    const baseTemplate =
+      DEFAULT_CLASSES.find((c) => c.id === classId) ||
+      getLocalClassesStore().find((c) => c.id === classId);
+
+    const payload: Record<string, any> = {
+      id: classId,
+      classCode: classCode.toUpperCase(),
+      assistantId,
+      assistantName: assistantId ? assistantName : 'Belum Ditugaskan',
+      assistantIds: assistantId ? [assistantId] : [],
+      assistantNames: assistantId && assistantName ? [assistantName] : [],
+    };
+
+    const resolvedCourse = metadata?.courseName || baseTemplate?.courseName;
+    const resolvedRoom = metadata?.room || baseTemplate?.room;
+    if (resolvedCourse) payload.courseName = resolvedCourse;
+    if (resolvedRoom) payload.room = resolvedRoom;
+    if (baseTemplate?.studentJoinCode) {
+      payload.studentJoinCode = baseTemplate.studentJoinCode;
+    }
+    if (baseTemplate?.assistantInviteCode) {
+      payload.assistantInviteCode = baseTemplate.assistantInviteCode;
+    }
+    if (baseTemplate?.isOpen !== undefined) {
+      payload.isOpen = baseTemplate.isOpen;
+    }
+
+    await setDoc(doc(db, 'classes', classId), payload, { merge: true });
   }
 }
 
