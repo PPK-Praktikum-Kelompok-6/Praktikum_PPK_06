@@ -42,18 +42,17 @@ export function normalizeUserRole(
   email?: string
 ): UserRole {
   const r = (role || '').trim().toUpperCase();
-  if (r === 'ADMIN' || r === 'ASLAB') return 'ASLAB';
+  if (r === 'ADMIN') return 'ADMIN';
+  if (r === 'ASLAB') return 'ASLAB';
   if (r === 'ASSISTANT' || r === 'ASPRAK') return 'ASSISTANT';
   if (r === 'STUDENT' || r === 'PRAKTIKAN') return 'STUDENT';
 
   const idf = (identifier || '').trim().toUpperCase();
   const em = (email || '').trim().toLowerCase();
-  if (
-    idf.startsWith('ADM-') ||
-    idf.startsWith('ASL-') ||
-    em === 'admin@praktikum.ac.id' ||
-    em === 'aslab@praktikum.ac.id'
-  ) {
+  if (idf.startsWith('ADM-') || em === 'admin@praktikum.ac.id') {
+    return 'ADMIN';
+  }
+  if (idf.startsWith('ASL-') || em === 'aslab@praktikum.ac.id') {
     return 'ASLAB';
   }
   if (idf.startsWith('AST-')) {
@@ -66,9 +65,9 @@ const DEFAULT_DEMO_ACCOUNTS: LocalAccountRecord[] = [
   {
     uid: 'XrAUkALRqxeKOSjBxpgCDCGQ4Bn2',
     email: 'admin@praktikum.ac.id',
-    name: 'Aslab PPK',
-    role: 'ASLAB',
-    identifier: 'ASL-00',
+    name: 'Administrator Sistem',
+    role: 'ADMIN',
+    identifier: 'ADM-01',
     password: 'password123',
     approvalStatus: 'APPROVED',
   },

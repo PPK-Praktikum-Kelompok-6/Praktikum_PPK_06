@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AcademicPeriodBanner } from '@/components/ui/AcademicPeriodBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -10,8 +11,13 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
-import { OFFICIAL_COURSES } from '@/constants/courses';
+import {
+  AcademicSemesterNumber,
+  generateCoursePrefix,
+  OFFICIAL_COURSES,
+} from '@/constants/courses';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { ClassDriveBrowser } from '@/features/labs/components/ClassDriveBrowser';
 import { LabConfigModal } from '@/features/labs/components/LabConfigModal';
 import {
   assignAssistantToClass,
@@ -20,8 +26,13 @@ import {
 } from '@/services/admin';
 import { AuthUser, getDemoAccounts, subscribeAllUsers } from '@/services/auth';
 import { subscribeLabs } from '@/services/labs';
-import { PracticalClass } from '@/services/sessions';
+import {
+  createClass,
+  PracticalClass,
+  subscribeAllSessions,
+} from '@/services/sessions';
 import { useCurrentUser } from '@/store/hooks';
+import { PracticalSession } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
 import {
   DEFAULT_FINE_AMOUNT,
@@ -44,10 +55,12 @@ export default function AslabLabsManagementScreen() {
 
   // State Kelas & Plotting Asprak (gabungan dari Admin)
   const [classes, setClasses] = useState<PracticalClass[]>([]);
+  const [sessions, setSessions] = useState<PracticalSession[]>([]);
   const [allUsers, setAllUsers] = useState<AuthUser[]>([]);
   const [selectedClass, setSelectedClass] = useState<PracticalClass | null>(null);
   const [assignModalVisible, setAssignModalVisible] = useState(false);
   const [submittingClass, setSubmittingClass] = useState(false);
+  const [creatingBranchKey, setCreatingBranchKey] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<{
     visible: boolean;
@@ -64,10 +77,12 @@ export default function AslabLabsManagementScreen() {
   useEffect(() => {
     const unsubLabs = subscribeLabs((list) => setLabs(list));
     const unsubClasses = subscribeAllClasses((list) => setClasses(list));
+    const unsubSessions = subscribeAllSessions((list) => setSessions(list));
     const unsubUsers = subscribeAllUsers((list) => setAllUsers(list));
     return () => {
       unsubLabs();
       unsubClasses();
+      unsubSessions();
       unsubUsers();
     };
   }, []);
@@ -162,6 +177,49 @@ export default function AslabLabsManagementScreen() {
     }
   };
 
+  const handleCreateBranchClass = async (params: {
+    semester: AcademicSemesterNumber;
+    courseName: string;
+    branchCode: string;
+    defaultRoom: string;
+  }) => {
+    const key = `${params.courseName}::${params.branchCode}`;
+    setCreatingBranchKey(key);
+    try {
+      const prefix = generateCoursePrefix(params.courseName);
+      const rand = Math.floor(100 + Math.random() * 900);
+      await createClass({
+        classCode: params.branchCode,
+        courseName: params.courseName,
+        room: params.defaultRoom,
+        assistantId: '',
+        assistantName: 'Belum Ditugaskan',
+        assistantIds: [],
+        assistantNames: [],
+        studentJoinCode: `${prefix}-${params.branchCode}-${rand}`,
+        assistantInviteCode: `ASP-${prefix}-${params.branchCode}-${rand}`,
+        studentIds: [],
+        isOpen: true,
+        createdAt: new Date().toISOString(),
+      });
+      setFeedback({
+        visible: true,
+        type: 'success',
+        title: 'Cabang Kelas Diaktifkan',
+        message: `${params.courseName} — Cabang ${params.branchCode} (Semester ${params.semester}) berhasil ditambahkan ke database dan siap diisi Asprak & Praktikan.`,
+      });
+    } catch (err: any) {
+      setFeedback({
+        visible: true,
+        type: 'error',
+        title: 'Gagal Mengaktifkan Cabang',
+        message: err?.message || 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setCreatingBranchKey(null);
+    }
+  };
+
   return (
     <Screen scroll withBottomNavPadding contentContainerStyle={styles.content}>
       <View style={styles.header}>
@@ -169,14 +227,16 @@ export default function AslabLabsManagementScreen() {
           MANAJEMEN LAB & KELAS (ASLAB)
         </AppText>
         <AppText variant="h1" style={styles.title}>
-          {section === 'LABS' ? 'Daftar & Kebijakan Lab' : 'Kelas & Plotting Asprak'}
+          {section === 'LABS' ? 'Daftar & Kebijakan Lab' : 'Drive Kelas & Cabang'}
         </AppText>
         <AppText variant="bodySm" color={Colors.textSecondary}>
           {section === 'LABS'
             ? 'Tambah laboratorium satuan, atur titik GPS, cakupan radius presensi, batas keterlambatan, dan nominal denda.'
-            : 'Kelola ketersediaan pendaftaran kelas dan tetapkan Asprak penanggung jawab tiap kelas.'}
+            : 'Telusuri struktur Semester -> Mata Kuliah -> Kelas -> Cabang Kelas seperti Google Drive, atur Asprak, dan kelola pendaftaran.'}
         </AppText>
       </View>
+
+      <AcademicPeriodBanner compact />
 
       {/* Switcher: Laboratorium vs Kelas & Asprak */}
       <View style={styles.sectionSwitchRow}>
@@ -375,136 +435,15 @@ export default function AslabLabsManagementScreen() {
         </>
       ) : (
         <>
-          {/* Rekap Penugasan Asprak */}
-          <Card variant="accent" padding="md" style={styles.summaryCard}>
-            <View style={styles.summaryHeader}>
-              <Icon name="shield-checkmark" size={20} color={Colors.primary} />
-              <AppText
-                variant="caption"
-                weight="bold"
-                color={Colors.primaryDark}
-                style={styles.flexText}
-              >
-                REKAP PENUGASAN ASPRAK SAAT INI
-              </AppText>
-            </View>
-            <View style={styles.summaryList}>
-              {availableAssistants.map((ast) => {
-                const assignedClasses = classes.filter((c) => {
-                  const ids = c.assistantIds || (c.assistantId ? [c.assistantId] : []);
-                  const names =
-                    c.assistantNames || (c.assistantName ? [c.assistantName] : []);
-                  const firstName = ast.name.toLowerCase().split(' ')[0];
-                  return (
-                    ids.includes(ast.uid) ||
-                    names.some((n) => n.toLowerCase().includes(firstName))
-                  );
-                });
-                return (
-                  <View key={ast.uid} style={styles.assistantSummaryRow}>
-                    <View style={styles.astInfoCol}>
-                      <AppText variant="bodySm" weight="semibold">
-                        {ast.name} ({ast.identifier})
-                      </AppText>
-                      <AppText variant="caption" color={Colors.textMuted}>
-                        {assignedClasses.length > 0
-                          ? `Mengampu: ${assignedClasses
-                              .map((c) => `Kelas ${c.classCode}`)
-                              .join(', ')}`
-                          : 'Belum ada kelas yang ditugaskan'}
-                      </AppText>
-                    </View>
-                    <Badge
-                      label={`${assignedClasses.length} Kelas`}
-                      variant={assignedClasses.length > 0 ? 'primary' : 'closed'}
-                      size="sm"
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          </Card>
-
-          {classes.length === 0 ? (
-            <EmptyState
-              title="Tidak Ada Data Kelas"
-              message="Belum ada kelas laboratorium yang terdaftar di sistem."
-              iconName="school-outline"
-            />
-          ) : (
-            <View style={styles.listStack}>
-              {classes.map((cls) => (
-                <Card key={cls.id} variant="default" padding="md" style={styles.labCard}>
-                  <View style={styles.classCardTop}>
-                    <View style={styles.classBadge}>
-                      <AppText variant="h2" weight="bold" color={Colors.primary}>
-                        {cls.classCode}
-                      </AppText>
-                    </View>
-
-                    <View style={styles.classDetails}>
-                      <View style={styles.classTitleRow}>
-                        <AppText
-                          variant="title"
-                          weight="bold"
-                          style={styles.flexText}
-                        >
-                          {cls.courseName || `Kelas ${cls.classCode}`}
-                        </AppText>
-                        <Badge
-                          label={cls.isOpen !== false ? 'Terbuka' : 'Ditutup'}
-                          variant={cls.isOpen !== false ? 'open' : 'closed'}
-                          size="sm"
-                          showDot
-                        />
-                      </View>
-                      <AppText variant="caption" color={Colors.textMuted}>
-                        Ruangan: {cls.room || 'Lab D'} • {cls.studentIds?.length || 0}{' '}
-                        Praktikan Terdaftar
-                      </AppText>
-                      <AppText variant="caption" color={Colors.textSecondary}>
-                        Kode Praktikan: {cls.studentJoinCode || '-'} • Invite Asprak:{' '}
-                        {cls.assistantInviteCode || '-'}
-                      </AppText>
-                      <View style={styles.inlineMeta}>
-                        <Icon name="people" size={13} color={Colors.primary} />
-                        <AppText
-                          variant="caption"
-                          weight="semibold"
-                          color={Colors.primary}
-                          style={styles.flexText}
-                        >
-                          Asprak:{' '}
-                          {(cls.assistantNames && cls.assistantNames.length > 0
-                            ? cls.assistantNames.join(', ')
-                            : cls.assistantName) || 'Belum Ditugaskan'}
-                        </AppText>
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.classActionRow}>
-                    <CustomButton
-                      title={cls.isOpen !== false ? 'Tutup Kelas' : 'Buka Kelas'}
-                      variant="outline"
-                      size="sm"
-                      fullWidth={false}
-                      style={styles.classActionBtn}
-                      onPress={() => handleToggleActiveClass(cls)}
-                    />
-                    <CustomButton
-                      title="Atur Asprak"
-                      variant="primary"
-                      size="sm"
-                      fullWidth={false}
-                      style={styles.classActionBtn}
-                      onPress={() => handleOpenAssign(cls)}
-                    />
-                  </View>
-                </Card>
-              ))}
-            </View>
-          )}
+          <ClassDriveBrowser
+            classes={classes}
+            sessions={sessions}
+            labs={labs}
+            creatingBranchKey={creatingBranchKey}
+            onToggleClassOpen={handleToggleActiveClass}
+            onAssignAssistant={handleOpenAssign}
+            onCreateBranchClass={handleCreateBranchClass}
+          />
         </>
       )}
 

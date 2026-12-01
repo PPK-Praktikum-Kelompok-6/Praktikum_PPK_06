@@ -45,8 +45,8 @@ export default function AdminTabsLayout() {
     return <Redirect href="/" />;
   }
 
-  // Peran Admin dan Aslab telah digabung menjadi satu portal Aslab
-  if (activeUser.role === 'ADMIN' || activeUser.role === 'ASLAB') {
+  // Guard RBAC: hanya role ADMIN yang boleh berada di portal Admin
+  if (activeUser.role === 'ASLAB') {
     return <Redirect href={'/aslab' as Href} />;
   }
   if (activeUser.role === 'STUDENT') {
@@ -81,7 +81,11 @@ export default function AdminTabsLayout() {
     <View style={styles.root}>
       <Tabs
         tabBar={(props) => (
-          <FloatingTabBar {...props} rightAccessory={logoutButton} />
+          <FloatingTabBar
+            {...props}
+            rightAccessory={logoutButton}
+            rightAccessoryLabel="Keluar"
+          />
         )}
         screenOptions={{
           headerShown: false,
@@ -90,10 +94,10 @@ export default function AdminTabsLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Sesi Praktikum',
+            title: 'Interface & Sesi',
             tabBarIcon: ({ focused, color, size }) => (
               <Icon
-                name={focused ? 'calendar' : 'calendar-outline'}
+                name={focused ? 'color-palette' : 'color-palette-outline'}
                 size={size}
                 color={color}
               />

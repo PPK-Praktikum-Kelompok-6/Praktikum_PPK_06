@@ -1,24 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AcademicPeriodBanner } from '@/components/ui/AcademicPeriodBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
 import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { Icon } from '@/components/ui/Icon';
 import { LiveClock } from '@/components/ui/LiveClock';
 import { Screen } from '@/components/ui/Screen';
-import { normalizeCourseName, OFFICIAL_COURSES } from '@/constants/courses';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 import { LabConfigModal } from '@/features/labs/components/LabConfigModal';
 import { LabDashboardStats } from '@/features/labs/components/LabDashboardStats';
+import { LabHierarchicalFilterModal } from '@/features/labs/components/LabHierarchicalFilterModal';
 import { LabPeriodFilter } from '@/features/labs/components/LabPeriodFilter';
 import { LabScheduleCalendar } from '@/features/labs/components/LabScheduleCalendar';
+import { LabSessionSummaryModal } from '@/features/labs/components/LabSessionSummaryModal';
 import { subscribeAllClasses } from '@/services/admin';
 import { AuthUser, subscribeAllUsers } from '@/services/auth';
 import {
   DashboardPeriod,
   getLabs,
+  isDateInDashboardPeriod,
   LabFinancialRecord,
   subscribeLabs,
   subscribePaidFinesAndPayments,
@@ -27,31 +29,59 @@ import {
   checkAndAutoCloseExpiredSessions,
   subscribeAllSessions,
 } from '@/services/sessions';
+import { useAcademicPeriod } from '@/store/academicPeriod';
 import { useCurrentUser } from '@/store/hooks';
-import { PracticalClass, PracticalSession, SessionStatus } from '@/types/attendance';
+import { PracticalClass, PracticalSession } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
-import { formatTime } from '@/utils/formatTime';
+import { formatDateIndonesian, formatTime } from '@/utils/formatTime';
 import {
-  filterClassesForAslab,
-  filterLabsForAslab,
-  filterSessionsForAslab,
+  AslabHierarchyFilter,
+  filterClassesByHierarchy,
+  filterLabsByHierarchy,
+  filterSessionsByHierarchy,
+  getSessionDateKey,
 } from '@/utils/labCalendar';
 
-const STATUS_FILTER_OPTIONS: { key: 'ALL' | SessionStatus; label: string }[] = [
-  { key: 'ALL', label: 'Semua Status' },
-  { key: 'OPEN', label: 'Berlangsung' },
-  { key: 'NOT_STARTED', label: 'Belum Mulai' },
-  { key: 'CLOSED', label: 'Sudah Ditutup' },
-];
+const PERIOD_RANGE_LABELS: Record<DashboardPeriod, string> = {
+  day: 'Hari Ini',
+  week: 'Minggu Ini',
+  month: 'Bulan Ini',
+};
 
 export default function AslabDashboardScreen() {
   const { currentUser } = useCurrentUser();
+  const { effectivePeriod, periodTheme } = useAcademicPeriod();
+
   const [period, setPeriod] = useState<DashboardPeriod>('month');
-  const [courseFilter, setCourseFilter] = useState<string>('ALL');
-  const [classFilter, setClassFilter] = useState<string>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | SessionStatus>('ALL');
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [calendarVisible, setCalendarVisible] = useState(false);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [sessionSummaryVisible, setSessionSummaryVisible] = useState(false);
+
+  const [hierarchyFilter, setHierarchyFilter] = useState<AslabHierarchyFilter>({
+    period: effectivePeriod,
+    semester: 'ALL',
+    course: 'ALL',
+    classLetter: 'ALL',
+    branchCode: 'ALL',
+    status: 'ALL',
+    scopeToActivePeriod: true,
+  });
+
+  const activeFilter: AslabHierarchyFilter = useMemo(() => {
+    if (hierarchyFilter.period !== effectivePeriod) {
+      return {
+        period: effectivePeriod,
+        semester: 'ALL',
+        course: 'ALL',
+        classLetter: 'ALL',
+        branchCode: 'ALL',
+        status: 'ALL',
+        scopeToActivePeriod: true,
+      };
+    }
+    return hierarchyFilter;
+  }, [hierarchyFilter, effectivePeriod]);
 
   const [labs, setLabs] = useState<LabLocation[]>([]);
   const [classes, setClasses] = useState<PracticalClass[]>([]);
@@ -75,7 +105,7 @@ export default function AslabDashboardScreen() {
     message: '',
   });
 
-  // Sinkronisasi Real-Time otomatis seluruh koleksi database (labs, classes, sessions, users, fines/payments)
+  // Sinkronisasi Real-Time otomatis seluruh koleksi database
   useEffect(() => {
     const markSynced = () => setLastSyncedIso(new Date().toISOString());
 
@@ -109,7 +139,7 @@ export default function AslabDashboardScreen() {
     };
   }, []);
 
-  // Logic sinkronisasi berkala: tutup otomatis sesi OPEN yang telah melewati waktu selesai
+  // Tutup otomatis sesi OPEN yang telah melewati batas waktu selesai
   useEffect(() => {
     const interval = setInterval(() => {
       if (sessions.some((s) => s.status === 'OPEN')) {
@@ -131,110 +161,129 @@ export default function AslabDashboardScreen() {
     }
   };
 
-  // Opsi filter praktikum (mata kuliah) yang tersedia
-  const availableCourses = useMemo(() => {
-    const set = new Set<string>(OFFICIAL_COURSES);
-    classes.forEach((c) => {
-      if (c.courseName) set.add(normalizeCourseName(c.courseName));
-    });
-    sessions.forEach((s) => {
-      if (s.courseName) set.add(normalizeCourseName(s.courseName));
-    });
-    labs.forEach((l) => {
-      if (l.courseName) set.add(normalizeCourseName(l.courseName));
-    });
-    return Array.from(set);
-  }, [classes, sessions, labs]);
-
-  // Opsi filter kelas (otomatis menyesuaikan jika filter mata kuliah dipilih)
-  const availableClasses = useMemo(() => {
-    const codes = new Set<string>();
-    const normCourse =
-      courseFilter !== 'ALL'
-        ? normalizeCourseName(courseFilter).toLowerCase()
-        : '';
-
-    classes.forEach((c) => {
-      if (
-        normCourse &&
-        normalizeCourseName(c.courseName || '').toLowerCase() !== normCourse
-      ) {
-        return;
-      }
-      if (c.classCode) codes.add(c.classCode.trim().toUpperCase());
-    });
-
-    sessions.forEach((s) => {
-      if (
-        normCourse &&
-        normalizeCourseName(s.courseName || '').toLowerCase() !== normCourse
-      ) {
-        return;
-      }
-      if (s.classCode) codes.add(s.classCode.trim().toUpperCase());
-    });
-
-    return Array.from(codes).sort();
-  }, [classes, sessions, courseFilter]);
-
-  const effectiveClassFilter =
-    classFilter !== 'ALL' && availableClasses.includes(classFilter)
-      ? classFilter
-      : 'ALL';
-
   const filteredSessions = useMemo(
-    () =>
-      filterSessionsForAslab(
-        sessions,
-        courseFilter,
-        effectiveClassFilter,
-        statusFilter
-      ),
-    [sessions, courseFilter, effectiveClassFilter, statusFilter]
+    () => filterSessionsByHierarchy(sessions, activeFilter),
+    [sessions, activeFilter]
   );
 
   const filteredClasses = useMemo(
-    () => filterClassesForAslab(classes, courseFilter, effectiveClassFilter),
-    [classes, courseFilter, effectiveClassFilter]
+    () => filterClassesByHierarchy(classes, activeFilter),
+    [classes, activeFilter]
   );
 
   const filteredLabs = useMemo(
-    () =>
-      filterLabsForAslab(
-        labs,
-        sessions,
-        classes,
-        courseFilter,
-        effectiveClassFilter
-      ),
-    [labs, sessions, classes, courseFilter, effectiveClassFilter]
+    () => filterLabsByHierarchy(labs, sessions, classes, activeFilter),
+    [labs, sessions, classes, activeFilter]
   );
 
   const filteredPaidFines = useMemo(() => {
     const allowedSessionIds = new Set(filteredSessions.map((s) => s.id));
-    if (
-      courseFilter === 'ALL' &&
-      effectiveClassFilter === 'ALL' &&
-      statusFilter === 'ALL'
-    ) {
+    const hasSpecificFilter =
+      activeFilter.semester !== 'ALL' ||
+      activeFilter.course !== 'ALL' ||
+      activeFilter.classLetter !== 'ALL' ||
+      activeFilter.branchCode !== 'ALL' ||
+      activeFilter.status !== 'ALL';
+
+    if (!hasSpecificFilter && activeFilter.scopeToActivePeriod === false) {
       return paidFines;
     }
+
     return paidFines.filter((item) => {
       if (allowedSessionIds.has(item.sessionId)) return true;
       if (
-        effectiveClassFilter !== 'ALL' &&
-        (item.classCode || '').toUpperCase() === effectiveClassFilter
+        activeFilter.branchCode !== 'ALL' &&
+        (item.classCode || '').toUpperCase() ===
+          activeFilter.branchCode.toUpperCase()
       ) {
         return true;
       }
       return false;
     });
-  }, [paidFines, filteredSessions, courseFilter, effectiveClassFilter, statusFilter]);
+  }, [paidFines, filteredSessions, activeFilter]);
 
-  const hasActiveFilters =
-    courseFilter !== 'ALL' ||
-    effectiveClassFilter !== 'ALL' ||
-    statusFilter !== 'ALL';
+  // Sesi untuk modal Ringkasan Sesi (disaring berdasarkan tanggal kalender atau periode)
+  const rangedSessions = useMemo(
+    () =>
+      filteredSessions.filter((s) =>
+        selectedDateKey
+          ? getSessionDateKey(s.date) === selectedDateKey
+          : isDateInDashboardPeriod(s.date, period)
+      ),
+    [filteredSessions, selectedDateKey, period]
+  );
+
+  const ongoingSessions = useMemo(
+    () =>
+      (selectedDateKey ? rangedSessions : filteredSessions).filter(
+        (s) => s.status === 'OPEN'
+      ),
+    [selectedDateKey, rangedSessions, filteredSessions]
+  );
+
+  const upcomingSessions = useMemo(
+    () =>
+      rangedSessions
+        .filter((s) => s.status === 'NOT_STARTED')
+        .sort((a, b) => (a.date || '').localeCompare(b.date || '')),
+    [rangedSessions]
+  );
+
+  const closedSessions = useMemo(
+    () =>
+      rangedSessions
+        .filter((s) => s.status === 'CLOSED')
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    [rangedSessions]
+  );
+
+  const activeFilterSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (activeFilter.semester !== 'ALL') {
+      parts.push(`Smt ${activeFilter.semester}`);
+    }
+    if (activeFilter.course !== 'ALL') {
+      parts.push(activeFilter.course);
+    }
+    if (activeFilter.branchCode !== 'ALL') {
+      parts.push(`Cabang ${activeFilter.branchCode}`);
+    } else if (activeFilter.classLetter !== 'ALL') {
+      parts.push(`Kelas ${activeFilter.classLetter}`);
+    }
+    if (activeFilter.status !== 'ALL') {
+      parts.push(
+        activeFilter.status === 'OPEN'
+          ? 'Berlangsung'
+          : activeFilter.status === 'NOT_STARTED'
+          ? 'Belum Mulai'
+          : 'Ditutup'
+      );
+    }
+    return parts.length > 0 ? parts.join(' • ') : `Semua (${periodTheme.shortTitle})`;
+  }, [activeFilter, periodTheme.shortTitle]);
+
+  const activeFilterCount =
+    (activeFilter.semester !== 'ALL' ? 1 : 0) +
+    (activeFilter.course !== 'ALL' ? 1 : 0) +
+    (activeFilter.classLetter !== 'ALL' ? 1 : 0) +
+    (activeFilter.branchCode !== 'ALL' ? 1 : 0) +
+    (activeFilter.status !== 'ALL' ? 1 : 0);
+
+  const activeRangeLabel = selectedDateKey
+    ? formatDateIndonesian(selectedDateKey)
+    : PERIOD_RANGE_LABELS[period];
+
+  const resetHierarchyFilters = () => {
+    setHierarchyFilter({
+      period: effectivePeriod,
+      semester: 'ALL',
+      course: 'ALL',
+      classLetter: 'ALL',
+      branchCode: 'ALL',
+      status: 'ALL',
+      scopeToActivePeriod: true,
+    });
+  };
 
   return (
     <Screen
@@ -246,7 +295,11 @@ export default function AslabDashboardScreen() {
     >
       <View style={styles.header}>
         <View style={styles.headerTopRow}>
-          <AppText variant="caption" color={Colors.primary} weight="bold">
+          <AppText
+            variant="caption"
+            color={periodTheme.accentDark}
+            weight="bold"
+          >
             PORTAL ASISTEN LABORATORIUM (ASLAB)
           </AppText>
           <Badge
@@ -260,170 +313,81 @@ export default function AslabDashboardScreen() {
           Dashboard & Kalender Lab
         </AppText>
         <AppText variant="bodySm" color={Colors.textSecondary}>
-          Sinkronisasi otomatis seluruh database kelas, laboratorium, jadwal kalender, status berlangsung/tutup, dan denda.
+          Pemantauan lab, kelas, jadwal kalender, dan keuangan denda secara ringkas & real-time.
         </AppText>
       </View>
 
+      <AcademicPeriodBanner />
+
       <LiveClock variant="light" />
 
-      {/* Panel Filter Praktikum, Kelas, Status, & Periode */}
-      <Card variant="flat" padding="md" style={styles.filterCard}>
-        <View style={styles.filterHeaderRow}>
-          <View style={styles.inlineRow}>
-            <Icon name="filter-outline" size={16} color={Colors.primary} />
-            <AppText variant="bodySm" weight="bold">
-              Filter Kelas & Praktikum
+      {/* Dua Tombol Ringkas Mengambang: Filter Bertingkat + Ringkasan Sesi */}
+      <View style={styles.compactActionsRow}>
+        <Pressable
+          onPress={() => setFilterModalVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Buka filter bertingkat praktikum"
+          style={({ pressed }) => [
+            styles.compactActionBtn,
+            activeFilterCount > 0 && {
+              borderColor: periodTheme.accentColor,
+              backgroundColor: periodTheme.accentBg,
+            },
+            pressed && styles.compactActionPressed,
+          ]}
+        >
+          <View
+            style={[
+              styles.actionIconCircle,
+              { backgroundColor: periodTheme.accentBg },
+            ]}
+          >
+            <Icon
+              name="funnel-outline"
+              size={16}
+              color={periodTheme.accentColor}
+            />
+          </View>
+          <View style={styles.actionTextCol}>
+            <AppText variant="bodySm" weight="bold" numberOfLines={1}>
+              Filter Bertingkat{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+            </AppText>
+            <AppText variant="caption" color={Colors.textMuted} numberOfLines={1}>
+              {activeFilterSummary}
             </AppText>
           </View>
-          {hasActiveFilters ? (
-            <Pressable
-              onPress={() => {
-                setCourseFilter('ALL');
-                setClassFilter('ALL');
-                setStatusFilter('ALL');
-              }}
-              style={styles.resetBtn}
-            >
-              <AppText variant="caption" weight="bold" color={Colors.danger}>
-                Reset Filter
-              </AppText>
-            </Pressable>
-          ) : null}
-        </View>
+          <Icon name="chevron-down" size={16} color={Colors.textMuted} />
+        </Pressable>
 
-        {/* Filter Mata Kuliah / Praktikum */}
-        <View style={styles.filterGroup}>
-          <AppText variant="caption" color={Colors.textMuted} weight="semibold">
-            PRAKTIKUM / MATA KULIAH
-          </AppText>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsScroll}
+        <Pressable
+          onPress={() => setSessionSummaryVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Buka ringkasan sesi praktikum"
+          style={({ pressed }) => [
+            styles.compactActionBtn,
+            pressed && styles.compactActionPressed,
+          ]}
+        >
+          <View
+            style={[
+              styles.actionIconCircle,
+              { backgroundColor: Colors.successBg },
+            ]}
           >
-            <Pressable
-              onPress={() => {
-                setCourseFilter('ALL');
-                setClassFilter('ALL');
-              }}
-              style={[
-                styles.filterChip,
-                courseFilter === 'ALL' && styles.filterChipActive,
-              ]}
-            >
-              <AppText
-                variant="caption"
-                weight={courseFilter === 'ALL' ? 'bold' : 'medium'}
-                color={courseFilter === 'ALL' ? Colors.textWhite : Colors.textSecondary}
-              >
-                Semua Praktikum
-              </AppText>
-            </Pressable>
-            {availableCourses.map((course) => {
-              const active = courseFilter === course;
-              return (
-                <Pressable
-                  key={course}
-                  onPress={() => {
-                    setCourseFilter(course);
-                    setClassFilter('ALL');
-                  }}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                >
-                  <AppText
-                    variant="caption"
-                    weight={active ? 'bold' : 'medium'}
-                    color={active ? Colors.textWhite : Colors.textSecondary}
-                  >
-                    {course}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Filter Kelas */}
-        <View style={styles.filterGroup}>
-          <AppText variant="caption" color={Colors.textMuted} weight="semibold">
-            KELAS PRAKTIKUM
-          </AppText>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsScroll}
-          >
-            <Pressable
-              onPress={() => setClassFilter('ALL')}
-              style={[
-                styles.filterChip,
-                effectiveClassFilter === 'ALL' && styles.filterChipActive,
-              ]}
-            >
-              <AppText
-                variant="caption"
-                weight={effectiveClassFilter === 'ALL' ? 'bold' : 'medium'}
-                color={
-                  effectiveClassFilter === 'ALL'
-                    ? Colors.textWhite
-                    : Colors.textSecondary
-                }
-              >
-                Semua Kelas ({availableClasses.length})
-              </AppText>
-            </Pressable>
-            {availableClasses.map((code) => {
-              const active = effectiveClassFilter === code;
-              return (
-                <Pressable
-                  key={code}
-                  onPress={() => setClassFilter(code)}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                >
-                  <AppText
-                    variant="caption"
-                    weight={active ? 'bold' : 'medium'}
-                    color={active ? Colors.textWhite : Colors.textSecondary}
-                  >
-                    Kelas {code}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Filter Status Lab/Sesi */}
-        <View style={styles.filterGroup}>
-          <AppText variant="caption" color={Colors.textMuted} weight="semibold">
-            STATUS PELAKSANAAN
-          </AppText>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsScroll}
-          >
-            {STATUS_FILTER_OPTIONS.map((opt) => {
-              const active = statusFilter === opt.key;
-              return (
-                <Pressable
-                  key={opt.key}
-                  onPress={() => setStatusFilter(opt.key)}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                >
-                  <AppText
-                    variant="caption"
-                    weight={active ? 'bold' : 'medium'}
-                    color={active ? Colors.textWhite : Colors.textSecondary}
-                  >
-                    {opt.label}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      </Card>
+            <Icon name="pulse-outline" size={16} color={Colors.success} />
+          </View>
+          <View style={styles.actionTextCol}>
+            <AppText variant="bodySm" weight="bold" numberOfLines={1}>
+              Ringkasan Sesi
+            </AppText>
+            <AppText variant="caption" color={Colors.textMuted} numberOfLines={1}>
+              {ongoingSessions.length} Live • {upcomingSessions.length} Nanti •{' '}
+              {closedSessions.length} Tutup
+            </AppText>
+          </View>
+          <Icon name="open-outline" size={15} color={Colors.textMuted} />
+        </Pressable>
+      </View>
 
       {/* Filter Periode Waktu & Tombol Kalender Mengambang */}
       <LabPeriodFilter
@@ -438,6 +402,25 @@ export default function AslabDashboardScreen() {
         style={styles.filterBar}
       />
 
+      {/* Modal Filter Bertingkat Mengambang */}
+      <LabHierarchicalFilterModal
+        visible={filterModalVisible}
+        onClose={() => setFilterModalVisible(false)}
+        value={activeFilter}
+        onChange={(next) => setHierarchyFilter(next)}
+        onReset={resetHierarchyFilters}
+      />
+
+      {/* Modal Ringkasan Sesi Mengambang */}
+      <LabSessionSummaryModal
+        visible={sessionSummaryVisible}
+        onClose={() => setSessionSummaryVisible(false)}
+        ongoingSessions={ongoingSessions}
+        upcomingSessions={upcomingSessions}
+        closedSessions={closedSessions}
+        rangeLabel={activeRangeLabel}
+      />
+
       {/* Kalender Jadwal Terisi (Modal Mengambang) */}
       <LabScheduleCalendar
         visible={calendarVisible}
@@ -447,7 +430,7 @@ export default function AslabDashboardScreen() {
         onSelectDateKey={setSelectedDateKey}
       />
 
-      {/* Ringkasan Pemantauan, Database Lab & Kelas, serta Keuangan Denda */}
+      {/* Ringkasan Utama, Database Lab & Kelas, serta Keuangan Denda */}
       <LabDashboardStats
         labs={filteredLabs}
         classes={filteredClasses}
@@ -456,6 +439,7 @@ export default function AslabDashboardScreen() {
         paidFines={filteredPaidFines}
         period={period}
         selectedDateKey={selectedDateKey}
+        hideInlineSessionLists
         onSelectLab={(lab) => {
           setSelectedLab(lab);
           setModalVisible(true);
@@ -497,7 +481,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: Spacing.xs,
-    gap: 4,
+    gap: 2,
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -509,41 +493,37 @@ const styles = StyleSheet.create({
   title: {
     marginTop: 2,
   },
-  filterCard: {
+  compactActionsRow: {
+    flexDirection: 'row',
     gap: Spacing.sm,
   },
-  filterHeaderRow: {
+  compactActionBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  inlineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  resetBtn: {
-    paddingVertical: 2,
-    paddingHorizontal: Spacing.xs,
-  },
-  filterGroup: {
-    gap: 4,
-  },
-  chipsScroll: {
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  filterChip: {
-    paddingVertical: Spacing.xs + 1,
-    paddingHorizontal: Spacing.sm + 4,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceSecondary,
+    gap: Spacing.xs + 2,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.sm,
+    ...Shadows.sm,
   },
-  filterChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primaryDark,
+  compactActionPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
+  },
+  actionIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionTextCol: {
+    flex: 1,
+    gap: 1,
   },
   filterBar: {
     marginBottom: Spacing.xxs,

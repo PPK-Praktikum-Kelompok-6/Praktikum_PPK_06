@@ -20,17 +20,18 @@ import {
 } from '@/services/auth';
 import { UserRole } from '@/types/attendance';
 
-type RoleFilter = 'ALL' | 'ASLAB' | 'ASSISTANT' | 'STUDENT';
+type RoleFilter = 'ALL' | 'ADMIN' | 'ASLAB' | 'ASSISTANT' | 'STUDENT';
 
 const ROLE_FILTERS: { key: RoleFilter; label: string }[] = [
   { key: 'ALL', label: 'Semua' },
+  { key: 'ADMIN', label: 'Admin' },
   { key: 'ASLAB', label: 'Aslab' },
   { key: 'ASSISTANT', label: 'Asprak' },
   { key: 'STUDENT', label: 'Praktikan' },
 ];
 
 const ROLE_BADGE_MAP: Record<UserRole, { label: string; variant: BadgeVariant }> = {
-  ADMIN: { label: 'Aslab', variant: 'primary' },
+  ADMIN: { label: 'Admin', variant: 'danger' },
   ASLAB: { label: 'Aslab', variant: 'primary' },
   ASSISTANT: { label: 'Asprak', variant: 'waiting' },
   STUDENT: { label: 'Praktikan', variant: 'open' },
@@ -74,11 +75,6 @@ export function ActiveAccountsMenu({
 
   const filteredAccounts = useMemo(() => {
     if (roleFilter === 'ALL') return activeAccounts;
-    if (roleFilter === 'ASLAB') {
-      return activeAccounts.filter(
-        (u) => u.role === 'ASLAB' || u.role === 'ADMIN'
-      );
-    }
     return activeAccounts.filter((u) => u.role === roleFilter);
   }, [activeAccounts, roleFilter]);
 

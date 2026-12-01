@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { AcademicPeriodBanner } from '@/components/ui/AcademicPeriodBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { CustomButton } from '@/components/ui/CustomButton';
@@ -331,6 +332,8 @@ export default function StudentScheduleRoute() {
 
       {/* Live Real-time Clock */}
       <LiveClock variant="light" />
+
+      <AcademicPeriodBanner compact style={styles.periodBanner} />
 
       {/* Kartu Kelas Praktikum Saya + Tombol "+ Gabung Kelas" */}
       <View style={styles.myClassesCard}>
@@ -875,5 +878,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
+  },
+  periodBanner: {
+    marginBottom: Spacing.sm,
   },
 });

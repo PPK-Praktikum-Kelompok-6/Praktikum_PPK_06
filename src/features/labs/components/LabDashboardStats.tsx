@@ -32,6 +32,7 @@ export interface LabDashboardStatsProps {
   paidFines: LabFinancialRecord[];
   period: DashboardPeriod;
   selectedDateKey?: string | null;
+  hideInlineSessionLists?: boolean;
   onSelectLab?: (lab: LabLocation) => void;
 }
 
@@ -49,6 +50,7 @@ export function LabDashboardStats({
   paidFines,
   period,
   selectedDateKey = null,
+  hideInlineSessionLists = false,
   onSelectLab,
 }: LabDashboardStatsProps) {
   const uniqueAssignedStudents = new Set<string>();
@@ -151,8 +153,11 @@ export function LabDashboardStats({
         </View>
       </Card>
 
-      {/* 1. Pemantauan Langsung: Lab & Sesi Sedang Berlangsung vs Sudah Ditutup */}
-      <View style={styles.section}>
+      {/* 1-3. Daftar Sesi Berlangsung, Ditutup, & Mendatang (opsional disembunyikan saat memakai modal ringkas) */}
+      {!hideInlineSessionLists ? (
+        <>
+          {/* 1. Pemantauan Langsung: Lab & Sesi Sedang Berlangsung vs Sudah Ditutup */}
+          <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Icon name="pulse-outline" size={19} color={Colors.success} />
           <AppText variant="title">
@@ -296,7 +301,9 @@ export function LabDashboardStats({
             ))}
           </View>
         )}
-      </View>
+          </View>
+        </>
+      ) : null}
 
       {/* 4. Database Laboratorium Tersedia */}
       <View style={styles.section}>

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, GradientMeshes, Spacing } from '@/constants/theme';
+import { useAcademicPeriod } from '@/store/academicPeriod';
 
 export interface ScreenProps {
   children: React.ReactNode;
@@ -37,6 +38,7 @@ export function Screen({
   onRefresh,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const { periodTheme } = useAcademicPeriod();
   const bottomPadding = withBottomNavPadding
     ? FLOATING_NAV_HEIGHT + insets.bottom
     : insets.bottom;
@@ -49,7 +51,7 @@ export function Screen({
         style={styles.ambientMeshTopRight}
       />
       <Image
-        source={GradientMeshes.indigo}
+        source={periodTheme.meshSource}
         resizeMode="contain"
         style={styles.ambientMeshBottom}
       />
