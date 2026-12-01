@@ -188,6 +188,26 @@ export function getDemoAccounts(): (AuthUser & { demoPassword: string })[] {
 }
 
 /**
+ * Mengembalikan kata sandi yang diketahui (dari cache sesi lokal atau akun uji bawaan) untuk email tertentu.
+ */
+export function getKnownPasswordForEmail(email?: string): string | null {
+  const normalized = (email || '').trim().toLowerCase();
+  if (!normalized) return null;
+
+  const cached = localAccountsStore.find(
+    (acc) => acc.email.trim().toLowerCase() === normalized
+  );
+  if (cached?.password) {
+    return cached.password;
+  }
+
+  const demo = DEFAULT_DEMO_ACCOUNTS.find(
+    (acc) => acc.email.trim().toLowerCase() === normalized
+  );
+  return demo?.password ?? null;
+}
+
+/**
  * Mengambil pengguna yang sedang login saat ini.
  */
 export function getCurrentUser(): AuthUser | null {

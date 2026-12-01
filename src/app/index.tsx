@@ -16,6 +16,7 @@ import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { ActiveAccountsMenu } from '@/features/role/components/ActiveAccountsMenu';
 import { signInUser, signUpUser } from '@/services/auth';
 import { useCurrentUser } from '@/store/hooks';
 import { UserRole } from '@/types/attendance';
@@ -136,10 +137,11 @@ export default function AuthAndRoleRoute() {
   };
 
   return (
-    <Screen contentContainerStyle={styles.scrollContent}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+    <View style={styles.root}>
+      <Screen contentContainerStyle={styles.scrollContent}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
         {/* Brand Header */}
         <View style={styles.header}>
           <View style={styles.logoBadge}>
@@ -381,25 +383,39 @@ export default function AuthAndRoleRoute() {
             }
           />
         </Card>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
 
-      {/* Feedback Modal (FR-07 / SRS-UI-01) */}
-      <FeedbackModal
-        visible={feedback.visible}
-        type={feedback.type}
-        title={feedback.title}
-        message={feedback.message}
-        primaryLabel="Mengerti"
-        onPrimary={() => setFeedback((prev) => ({ ...prev, visible: false }))}
-        onClose={() => setFeedback((prev) => ({ ...prev, visible: false }))}
+        {/* Feedback Modal (FR-07 / SRS-UI-01) */}
+        <FeedbackModal
+          visible={feedback.visible}
+          type={feedback.type}
+          title={feedback.title}
+          message={feedback.message}
+          primaryLabel="Mengerti"
+          onPrimary={() => setFeedback((prev) => ({ ...prev, visible: false }))}
+          onClose={() => setFeedback((prev) => ({ ...prev, visible: false }))}
+        />
+      </Screen>
+
+      {/* Menu Kiri Bawah: Daftar Akun Aktif Beserta Email & Kata Sandi */}
+      <ActiveAccountsMenu
+        onSelectAccount={(account) => {
+          setMode('LOGIN');
+          setEmail(account.email);
+          setPassword(account.password ?? '');
+        }}
       />
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   scrollContent: {
     paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.xxl * 2 + Spacing.md,
   },
   header: {
     alignItems: 'center',
