@@ -200,7 +200,9 @@ export function ActiveAccountsMenu({
               ) : (
                 filteredAccounts.map((account) => {
                   const roleMeta = ROLE_BADGE_MAP[account.role];
-                  const knownPassword = getKnownPasswordForEmail(account.email);
+                  const knownPassword =
+                    account.demoPassword ||
+                    getKnownPasswordForEmail(account.email);
 
                   return (
                     <Pressable

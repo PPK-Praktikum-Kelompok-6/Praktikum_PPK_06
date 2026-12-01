@@ -28,6 +28,7 @@ export interface AuthUser {
   enrolledClasses?: string[];
   approvalStatus?: ApprovalStatus;
   requestedClass?: string;
+  demoPassword?: string;
 }
 
 export type AuthChangeListener = (user: AuthUser | null) => void;
@@ -303,6 +304,7 @@ export async function getUserProfile(uid: string): Promise<AuthUser | null> {
           enrolledClasses: data.enrolledClasses,
           approvalStatus: data.approvalStatus || 'APPROVED',
           requestedClass: data.requestedClass,
+          demoPassword: data.demoPassword,
         };
       }
     } catch {
@@ -427,6 +429,7 @@ export async function signUpUser(
       approvalStatus: newAuthUser.approvalStatus,
       requestedClass: newAuthUser.requestedClass || null,
       enrolledClasses: newAuthUser.enrolledClasses ?? [],
+      demoPassword: password,
       createdAt: new Date().toISOString(),
     });
 
@@ -538,6 +541,15 @@ export async function signInUser(
     if (resolvedUser.approvalStatus === 'REJECTED') {
       await signOutUser();
       throw new Error('Pendaftaran akun Anda ditolak oleh pengelola lab.');
+    }
+
+    if (profile && profile.demoPassword !== password) {
+      setDoc(
+        doc(db, 'users', resolvedUser.uid),
+        { demoPassword: password },
+        { merge: true }
+      ).catch(() => {});
+      resolvedUser.demoPassword = password;
     }
 
     currentAuthUser = resolvedUser;
