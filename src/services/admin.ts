@@ -279,6 +279,8 @@ export async function assignAssistantToClass(
         classCode: classCode.toUpperCase(),
         assistantId,
         assistantName,
+        assistantIds: assistantId ? [assistantId] : [],
+        assistantNames: assistantName ? [assistantName] : [],
       },
       { merge: true }
     );

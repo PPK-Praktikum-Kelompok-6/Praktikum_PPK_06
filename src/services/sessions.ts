@@ -255,7 +255,8 @@ export function subscribeAssistantSessions(
 
   const filterForAssistant = (allSessions: PracticalSession[]) => {
     const myClassIds = new Set<string>();
-    const myClassCodes = new Set<string>();
+    const myCourseClassKeys = new Set<string>();
+    const myUntypedClassCodes = new Set<string>();
 
     localClassesStore.forEach((cls) => {
       const ids = cls.assistantIds || (cls.assistantId ? [cls.assistantId] : []);
@@ -265,7 +266,13 @@ export function subscribeAssistantSessions(
         (Boolean(firstName) && names.some((n) => n.toLowerCase().includes(firstName)));
       if (isMine) {
         myClassIds.add(cls.id);
-        myClassCodes.add(cls.classCode.toUpperCase());
+        const codeUpper = (cls.classCode || '').trim().toUpperCase();
+        const normCourse = normalizeCourseName(cls.courseName || '').toLowerCase();
+        if (normCourse) {
+          myCourseClassKeys.add(`${normCourse}::${codeUpper}`);
+        } else if (codeUpper) {
+          myUntypedClassCodes.add(codeUpper);
+        }
       }
     });
 
@@ -274,9 +281,12 @@ export function subscribeAssistantSessions(
         s.assistantId === assistantId ||
         (Boolean(firstName) &&
           (s.assistantName || '').toLowerCase().includes(firstName));
+      const codeUpper = (s.classCode || '').trim().toUpperCase();
+      const normCourse = normalizeCourseName(s.courseName || '').toLowerCase();
       const coAssistantClass =
         (s.classId && myClassIds.has(s.classId)) ||
-        myClassCodes.has((s.classCode || '').toUpperCase());
+        (Boolean(normCourse) && myCourseClassKeys.has(`${normCourse}::${codeUpper}`)) ||
+        myUntypedClassCodes.has(codeUpper);
       return directOwner || coAssistantClass;
     });
   };

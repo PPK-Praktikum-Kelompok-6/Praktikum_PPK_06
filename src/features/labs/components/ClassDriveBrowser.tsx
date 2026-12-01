@@ -92,17 +92,10 @@ export function ClassDriveBrowser({
     const normCourse = normalizeCourseName(courseName).toLowerCase();
     const normBranch = branchCode.trim().toUpperCase();
 
-    const exact = classes.find(
-      (c) =>
-        (c.classCode || '').trim().toUpperCase() === normBranch &&
-        normalizeCourseName(c.courseName || '').toLowerCase() === normCourse
-    );
-    if (exact) return exact;
-
     return classes.find(
       (c) =>
         (c.classCode || '').trim().toUpperCase() === normBranch &&
-        !c.courseName
+        normalizeCourseName(c.courseName || '').toLowerCase() === normCourse
     );
   };
 
