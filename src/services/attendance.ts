@@ -34,11 +34,6 @@ import { db, isFirebaseConfigured } from './firebase';
 import { getLabByRoomName } from './labs';
 import { getSessionById, updateSession } from './sessions';
 
-type LabWithPolicy = LabLocation & {
-  gracePeriodMinutes?: number;
-  fineAmount?: number;
-};
-
 /**
  * Service Presensi, Sinkronisasi Real-Time, dan Anti-Bocor (Sprint 2 - Bahir).
  * SRS-PRES-01, SRS-PRES-02, SRS-SYNC-01, SRS-SEC-01
@@ -146,15 +141,14 @@ export async function submitAttendanceToFirestore(
         };
       }
 
-      let targetLab: LabWithPolicy | null =
-        (record.labLocation as LabWithPolicy | null) || null;
+      let targetLab: LabLocation | null = record.labLocation || null;
       if (!targetLab && preSessionData.labId) {
         try {
           const labSnap = await getDoc(doc(db, 'labs', preSessionData.labId));
           if (labSnap.exists()) {
             targetLab = {
               id: labSnap.id,
-              ...(labSnap.data() as Omit<LabWithPolicy, 'id'>),
+              ...(labSnap.data() as Omit<LabLocation, 'id'>),
             };
           }
         } catch {
@@ -163,7 +157,7 @@ export async function submitAttendanceToFirestore(
       }
 
       if (!targetLab && preSessionData.room) {
-        targetLab = (await getLabByRoomName(preSessionData.room)) as LabWithPolicy | null;
+        targetLab = await getLabByRoomName(preSessionData.room);
       }
 
       let computedDistance: number | null = null;
@@ -330,8 +324,8 @@ export async function submitAttendanceToFirestore(
     };
   }
 
-  const targetLab = ((record.labLocation ||
-    (await getLabByRoomName(session.room))) as LabWithPolicy | null);
+  const targetLab: LabLocation | null =
+    record.labLocation || (await getLabByRoomName(session.room));
 
   let localComputedDistance: number | null = null;
   // Validasi Geofencing lokal (SRS-S3-02)

@@ -6,7 +6,6 @@ import {
   onSnapshot,
   query,
   runTransaction,
-  setDoc,
   updateDoc,
   where,
   type DocumentData,
@@ -16,8 +15,8 @@ import {
 } from 'firebase/firestore';
 
 import { FineRecord } from '@/types/fine';
-import { formatRupiah } from '@/utils/lateness';
 import { db, isFirebaseConfigured } from './firebase';
+import { notifyFineCreated } from './notifications';
 
 /**
  * Service Pengelolaan Denda Keterlambatan & Excused Absence (Sprint 4 - Bayu).
@@ -55,37 +54,6 @@ function sanitizeFineForFirestore(fine: FineRecord): Record<string, unknown> {
 
 export function buildFineId(sessionId: string, studentId: string): string {
   return `fine_${sessionId}_${studentId}`;
-}
-
-/**
- * Mengirimkan event notifikasi `FINE_CREATED` ke koleksi Firestore `notifications`
- * agar praktikan segera mengetahui tagihan denda baru (terintegrasi dengan modul Ferdy).
- */
-async function dispatchFineCreatedNotification(fine: FineRecord): Promise<void> {
-  if (!isFirebaseConfigured) return;
-
-  try {
-    const notifId = `notif_fine_${fine.sessionId}_${fine.studentId}`;
-    await setDoc(
-      doc(db, 'notifications', notifId),
-      {
-        id: notifId,
-        type: 'FINE_CREATED',
-        title: 'Tagihan Denda Keterlambatan',
-        body: `Anda terlambat ${fine.lateMinutes} menit pada sesi ${fine.sessionName} (${fine.classCode}). Tagihan denda sebesar ${formatRupiah(fine.amount)} telah diterbitkan.`,
-        targetUserIds: [fine.studentId],
-        targetClassCode: fine.classCode,
-        route: '/student/fines',
-        sessionId: fine.sessionId,
-        fineId: fine.id,
-        createdAt: new Date().toISOString(),
-        readBy: [],
-      },
-      { merge: true }
-    );
-  } catch (err) {
-    console.warn('Gagal mengirim notifikasi FINE_CREATED:', err);
-  }
 }
 
 /**
@@ -146,7 +114,15 @@ export async function createLateFineIfNotExists(
       notifyFineListeners();
 
       if (createdNew) {
-        void dispatchFineCreatedNotification(finalRecord);
+        void notifyFineCreated({
+          fineId: finalRecord.id,
+          studentId: finalRecord.studentId,
+          sessionId: finalRecord.sessionId,
+          sessionName: finalRecord.sessionName,
+          classCode: finalRecord.classCode,
+          lateMinutes: finalRecord.lateMinutes,
+          amount: finalRecord.amount,
+        });
       }
       return finalRecord;
     } catch (err) {

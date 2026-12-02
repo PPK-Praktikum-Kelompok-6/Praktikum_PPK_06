@@ -151,10 +151,10 @@ export default function AuthAndRoleRoute() {
             <Icon name="school" size={32} color={Colors.primary} />
           </View>
           <AppText variant="h1" align="center" style={styles.title}>
-            Presensi Praktikum
+            Prakto
           </AppText>
           <AppText variant="bodySm" align="center" color={Colors.textMuted}>
-            Sistem Presensi Praktikum Terpadu & Realtime
+            Presensi & Manajemen Praktikum Terpadu
           </AppText>
         </View>
 

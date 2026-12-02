@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryBg,
   },
   heroIconWrap: {
-    backgroundColor: 'rgba(37, 99, 235, 0.25)',
+    backgroundColor: 'rgba(124, 92, 255, 0.25)',
   },
   textColumn: {
     flex: 1,
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primaryBorder,
   },
   heroClockBadge: {
-    backgroundColor: 'rgba(37, 99, 235, 0.35)',
+    backgroundColor: 'rgba(124, 92, 255, 0.35)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
   },

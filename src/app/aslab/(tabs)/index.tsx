@@ -399,7 +399,6 @@ export default function AslabDashboardScreen() {
         }}
         onOpenCalendar={() => setCalendarVisible(true)}
         onClearDate={() => setSelectedDateKey(null)}
-        style={styles.filterBar}
       />
 
       {/* Modal Filter Bertingkat Mengambang */}

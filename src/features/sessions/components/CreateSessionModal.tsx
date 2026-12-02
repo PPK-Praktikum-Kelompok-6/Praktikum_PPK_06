@@ -699,16 +699,6 @@ const styles = StyleSheet.create({
   textArea: {
     minHeight: 70,
   },
-  chipsScroll: {
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    paddingVertical: Spacing.xxs,
-  },
   chipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',

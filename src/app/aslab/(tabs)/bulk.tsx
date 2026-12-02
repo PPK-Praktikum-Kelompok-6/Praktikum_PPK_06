@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import {
   AcademicSemesterNumber,
   getBranchesForClassLetter,
@@ -615,35 +616,18 @@ export default function AslabBulkInsertScreen() {
         </View>
 
         {activeKind === 'LABS' ? (
-          <View style={styles.selectorGroup}>
-            <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-              PILIH 1 MATA KULIAH TARGET *
-            </AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsScroll}
-            >
-              {OFFICIAL_COURSES.map((course) => {
-                const selected = course === selectedCourse;
-                return (
-                  <Pressable
-                    key={course}
-                    onPress={() => setSelectedCourse(course)}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                  >
-                    <AppText
-                      variant="caption"
-                      weight={selected ? 'bold' : 'medium'}
-                      color={selected ? Colors.textWhite : Colors.textSecondary}
-                    >
-                      {course}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+          <SearchablePicker
+            label="PILIH 1 MATA KULIAH TARGET *"
+            modalTitle="Pilih Mata Kuliah Target"
+            placeholder="Pilih mata kuliah..."
+            searchPlaceholder="Cari nama mata kuliah..."
+            value={selectedCourse}
+            options={OFFICIAL_COURSES.map((course) => ({
+              value: course,
+              label: course,
+            }))}
+            onSelect={setSelectedCourse}
+          />
         ) : activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS' ? (
           <View style={styles.selectorGroup}>
             <AppText variant="caption" weight="bold" color={Colors.textMuted}>
@@ -883,41 +867,19 @@ export default function AslabBulkInsertScreen() {
             ) : null}
           </View>
         ) : (
-          <View style={styles.selectorGroup}>
-            <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-              LABORATORIUM UTAMA FALLBACK (BILA KOLOM managedLab KOSONG)
-            </AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsScroll}
-            >
-              {labs.map((lab) => {
-                const selected = lab.id === selectedLabIdForAslabs;
-                return (
-                  <Pressable
-                    key={lab.id}
-                    onPress={() => setSelectedLabIdForAslabs(lab.id)}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                  >
-                    <AppText
-                      variant="caption"
-                      weight={selected ? 'bold' : 'medium'}
-                      color={selected ? Colors.textWhite : Colors.text}
-                    >
-                      {lab.name}
-                    </AppText>
-                    <AppText
-                      variant="caption"
-                      color={selected ? Colors.textWhiteMuted : Colors.textMuted}
-                    >
-                      {lab.courseName || lab.building}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+          <SearchablePicker
+            label="LABORATORIUM UTAMA FALLBACK (BILA KOLOM managedLab KOSONG)"
+            modalTitle="Pilih Laboratorium Fallback"
+            placeholder="Pilih laboratorium..."
+            searchPlaceholder="Cari nama lab atau mata kuliah..."
+            value={selectedLabIdForAslabs}
+            options={labs.map((lab) => ({
+              value: lab.id,
+              label: lab.name,
+              subtitle: lab.courseName || lab.building,
+            }))}
+            onSelect={setSelectedLabIdForAslabs}
+          />
         )}
 
         {/* Tombol Download Template, Upload CSV, & Single Insert Manual */}

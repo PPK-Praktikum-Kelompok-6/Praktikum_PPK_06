@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
@@ -14,6 +14,18 @@ import {
   getBulkFieldsMeta,
 } from '@/utils/bulkTemplate';
 
+type StagingStatusFilter = 'ALL' | 'PENDING' | 'ACCEPTED' | 'DENIED' | 'INCOMPLETE';
+
+const PAGE_SIZE = 20;
+
+const STAGING_FILTER_OPTIONS: { key: StagingStatusFilter; label: string }[] = [
+  { key: 'ALL', label: 'Semua' },
+  { key: 'PENDING', label: 'Menunggu' },
+  { key: 'ACCEPTED', label: 'Disetujui' },
+  { key: 'DENIED', label: 'Ditolak' },
+  { key: 'INCOMPLETE', label: 'Belum Lengkap' },
+];
+
 export interface BulkInsertStagingListProps {
   kind: BulkInsertKind;
   rows: BulkStagingRow<Record<string, string>>[];
@@ -27,8 +39,6 @@ export interface BulkInsertStagingListProps {
   onSaveAccepted: () => void;
 }
 
-const PAGE_SIZE = 20;
-
 export function BulkInsertStagingList({
   kind,
   rows,
@@ -41,19 +51,40 @@ export function BulkInsertStagingList({
   onRemoveRow,
   onSaveAccepted,
 }: BulkInsertStagingListProps) {
-  const [page, setPage] = useState(1);
   const fieldsMeta = getBulkFieldsMeta(kind);
-
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * PAGE_SIZE;
-  const visibleRows = rows.slice(startIndex, startIndex + PAGE_SIZE);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StagingStatusFilter>('ALL');
+  const [page, setPage] = useState(1);
 
   const acceptedValidCount = rows.filter(
     (r) => r.decision === 'ACCEPTED' && r.missingFields.length === 0
   ).length;
   const deniedCount = rows.filter((r) => r.decision === 'DENIED').length;
   const incompleteCount = rows.filter((r) => r.missingFields.length > 0).length;
+
+  const indexedRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return rows
+      .map((row, idx) => ({ row, globalRowNum: idx + 1 }))
+      .filter(({ row }) => {
+        if (statusFilter === 'PENDING' && row.decision !== 'PENDING') return false;
+        if (statusFilter === 'ACCEPTED' && row.decision !== 'ACCEPTED') return false;
+        if (statusFilter === 'DENIED' && row.decision !== 'DENIED') return false;
+        if (statusFilter === 'INCOMPLETE' && row.missingFields.length === 0) {
+          return false;
+        }
+        if (q) {
+          const valuesText = Object.values(row.data).join(' ').toLowerCase();
+          if (!valuesText.includes(q)) return false;
+        }
+        return true;
+      });
+  }, [rows, searchQuery, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(indexedRows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const visibleRows = indexedRows.slice(startIndex, startIndex + PAGE_SIZE);
 
   return (
     <View style={styles.container}>
@@ -65,7 +96,7 @@ export function BulkInsertStagingList({
               Pratinjau & Editor Staging ({rows.length} Baris)
             </AppText>
             <AppText variant="caption" color={Colors.textMuted}>
-              Periksa, lengkapi field kosong, lalu pilih Terima / Tolak per baris sebelum disimpan.
+              Periksa, lengkapi field kosong, filter baris, lalu pilih Terima / Tolak sebelum disimpan.
             </AppText>
           </View>
         </View>
@@ -81,6 +112,46 @@ export function BulkInsertStagingList({
             />
           ) : null}
         </View>
+
+        {/* Filter Pencarian & Status Staging */}
+        <TextInput
+          value={searchQuery}
+          onChangeText={(text) => {
+            setSearchQuery(text);
+            setPage(1);
+          }}
+          placeholder="Cari nama, NIM/kode, email, atau kelas di staging..."
+          placeholderTextColor={Colors.textLight}
+          style={styles.searchInput}
+        />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterChipsRow}
+        >
+          {STAGING_FILTER_OPTIONS.map((opt) => {
+            const active = statusFilter === opt.key;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => {
+                  setStatusFilter(opt.key);
+                  setPage(1);
+                }}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+              >
+                <AppText
+                  variant="caption"
+                  weight={active ? 'bold' : 'medium'}
+                  color={active ? Colors.textWhite : Colors.textSecondary}
+                >
+                  {opt.label}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <View style={styles.toolbarRow}>
           <Pressable onPress={onAcceptAllValid} style={styles.toolBtnPrimary}>
@@ -104,7 +175,6 @@ export function BulkInsertStagingList({
         </View>
       </Card>
 
-      {/* Kontrol Halaman untuk Data Besar (misal 100 - 1.360 baris) */}
       {totalPages > 1 ? (
         <View style={styles.paginationBar}>
           <Pressable
@@ -119,7 +189,8 @@ export function BulkInsertStagingList({
           </Pressable>
           <AppText variant="caption" weight="bold" color={Colors.textSecondary}>
             Halaman {safePage} / {totalPages} ({startIndex + 1}–
-            {Math.min(startIndex + PAGE_SIZE, rows.length)} dari {rows.length})
+            {Math.min(startIndex + PAGE_SIZE, indexedRows.length)} dari{' '}
+            {indexedRows.length})
           </AppText>
           <Pressable
             disabled={safePage >= totalPages}
@@ -144,8 +215,14 @@ export function BulkInsertStagingList({
         contentContainerStyle={styles.scrollListContent}
         keyboardShouldPersistTaps="handled"
       >
-        {visibleRows.map((row, idx) => {
-          const globalRowNum = startIndex + idx + 1;
+        {visibleRows.length === 0 ? (
+          <Card variant="flat" padding="md">
+            <AppText variant="bodySm" color={Colors.textMuted}>
+              Tidak ada baris staging yang cocok dengan filter saat ini.
+            </AppText>
+          </Card>
+        ) : (
+          visibleRows.map(({ row, globalRowNum }) => {
           const hasMissing = row.missingFields.length > 0;
           const isAccepted = row.decision === 'ACCEPTED';
           const isDenied = row.decision === 'DENIED';
@@ -302,7 +379,8 @@ export function BulkInsertStagingList({
               </View>
             </Card>
           );
-        })}
+        })
+        )}
       </ScrollView>
 
       {/* Tombol Simpan ke Firestore */}
@@ -346,6 +424,53 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     paddingTop: Spacing.xxs,
   },
+  searchInput: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs + 2,
+    color: Colors.text,
+    fontSize: 13,
+  },
+  filterChipsRow: {
+    gap: Spacing.xs,
+    paddingVertical: 2,
+  },
+  filterChip: {
+    paddingVertical: 5,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  filterChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primaryDark,
+  },
+  paginationBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.xs,
+  },
+  pageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  pageBtnDisabled: {
+    opacity: 0.45,
+  },
   toolBtnPrimary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -370,32 +495,6 @@ const styles = StyleSheet.create({
   },
   scrollList: {
     maxHeight: 460,
-  },
-  paginationBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.xs,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs + 2,
-  },
-  pageBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  pageBtnDisabled: {
-    opacity: 0.45,
   },
   scrollListContent: {
     gap: Spacing.sm,

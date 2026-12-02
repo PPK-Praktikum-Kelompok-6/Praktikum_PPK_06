@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
@@ -7,19 +7,25 @@ import { FeedbackModal } from '@/components/ui/FeedbackModal';
 import { Screen } from '@/components/ui/Screen';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { PermitReviewCard } from '@/features/permits/components/PermitReviewCard';
+import { subscribeAllClasses } from '@/services/admin';
 import {
   getIncomingPermitsSync,
   reviewPermit,
   subscribeIncomingPermits,
 } from '@/services/permits';
-import { useCurrentUser } from '@/store/hooks';
+import { PracticalClass, subscribeAssistantSessions } from '@/services/sessions';
+import { useCurrentUser, useSessions } from '@/store/hooks';
+import { PracticalSession } from '@/types/attendance';
 import { PermitRequest } from '@/types/permit';
 
 export default function AssistantPermitsScreen() {
   const { currentUser } = useCurrentUser();
+  const { sessions } = useSessions();
   const [permits, setPermits] = useState<PermitRequest[]>(() =>
     getIncomingPermitsSync()
   );
+  const [assignedClasses, setAssignedClasses] = useState<PracticalClass[]>([]);
+  const [firestoreSessions, setFirestoreSessions] = useState<PracticalSession[]>([]);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -43,6 +49,68 @@ export default function AssistantPermitsScreen() {
     });
     return unsubscribe;
   }, []);
+
+  // Sinkronisasi kelas & sesi tanggung jawab Asprak agar izin terfilter sesuai scope RBAC (QC-ASP-01 / SRS-S4-03)
+  useEffect(() => {
+    if (!currentUser.id || currentUser.role !== 'ASSISTANT') return;
+
+    const unsubSessions = subscribeAssistantSessions(
+      currentUser.id,
+      (loaded) => {
+        setFirestoreSessions(loaded);
+      },
+      currentUser.name
+    );
+
+    const unsubClasses = subscribeAllClasses((classList) => {
+      const firstName = (currentUser.name || '').toLowerCase().split(' ')[0];
+      const myCls = classList.filter((c) => {
+        const ids = c.assistantIds || (c.assistantId ? [c.assistantId] : []);
+        const names = c.assistantNames || (c.assistantName ? [c.assistantName] : []);
+        return (
+          ids.includes(currentUser.id) ||
+          (Boolean(firstName) && names.some((n) => n.toLowerCase().includes(firstName)))
+        );
+      });
+      setAssignedClasses(myCls);
+    });
+
+    return () => {
+      unsubSessions();
+      unsubClasses();
+    };
+  }, [currentUser.id, currentUser.name, currentUser.role]);
+
+  const scopedPermits = useMemo(() => {
+    const myClassIds = new Set(assignedClasses.map((c) => c.id));
+    const myClassCodes = new Set(
+      assignedClasses.map((c) => c.classCode.trim().toUpperCase())
+    );
+    const firstName = (currentUser.name || '').toLowerCase().split(' ')[0];
+    const sourceSessions = firestoreSessions.length > 0 ? firestoreSessions : sessions;
+
+    const mySessionIds = new Set(
+      sourceSessions
+        .filter((s) => {
+          const isDirectOwner =
+            s.assistantId === currentUser.id ||
+            (Boolean(firstName) &&
+              (s.assistantName || '').toLowerCase().includes(firstName));
+          const isCoAssistantClass =
+            (s.classId && myClassIds.has(s.classId)) ||
+            myClassCodes.has((s.classCode || '').trim().toUpperCase());
+          return isDirectOwner || isCoAssistantClass;
+        })
+        .map((s) => s.id)
+    );
+
+    return permits.filter((p) => {
+      if (mySessionIds.has(p.sessionId)) return true;
+      if (p.classId && myClassIds.has(p.classId)) return true;
+      if (p.classCode && myClassCodes.has(p.classCode.trim().toUpperCase())) return true;
+      return false;
+    });
+  }, [assignedClasses, currentUser.id, currentUser.name, firestoreSessions, permits, sessions]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -94,7 +162,7 @@ export default function AssistantPermitsScreen() {
     }
   };
 
-  const pendingCount = permits.filter((p) => p.status === 'PENDING').length;
+  const pendingCount = scopedPermits.filter((p) => p.status === 'PENDING').length;
 
   return (
     <Screen
@@ -112,7 +180,7 @@ export default function AssistantPermitsScreen() {
           Verifikasi Izin Praktikan
         </AppText>
         <AppText variant="bodySm" color={Colors.textSecondary}>
-          Tinjau alasan ketidakhadiran praktikan dengan bantuan analisis klasifikasi AI
+          Tinjau alasan ketidakhadiran praktikan di kelas Anda dengan bantuan klasifikasi AI
         </AppText>
 
         {/* Quick Counter */}
@@ -131,10 +199,10 @@ export default function AssistantPermitsScreen() {
           </View>
           <View style={styles.counterBox}>
             <AppText variant="caption" color={Colors.textSecondary}>
-              Total Izin Masuk:
+              Total Izin Kelas Saya:
             </AppText>
             <AppText variant="title" weight="bold">
-              {permits.length}
+              {scopedPermits.length}
             </AppText>
           </View>
         </View>
@@ -142,14 +210,14 @@ export default function AssistantPermitsScreen() {
 
       {/* Daftar Kartu Izin */}
       <View style={styles.listSection}>
-        {permits.length === 0 ? (
+        {scopedPermits.length === 0 ? (
           <EmptyState
             title="Tidak Ada Izin Masuk"
-            message="Belum ada praktikan yang mengajukan permohonan izin praktikum."
+            message="Belum ada permohonan izin praktikan untuk kelas tanggung jawab Anda."
             iconName="file-tray-outline"
           />
         ) : (
-          permits.map((item) => (
+          scopedPermits.map((item) => (
             <PermitReviewCard
               key={item.id}
               permit={item}

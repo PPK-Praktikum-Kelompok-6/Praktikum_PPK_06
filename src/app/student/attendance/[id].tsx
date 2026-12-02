@@ -20,6 +20,7 @@ import { PracticalClass, subscribeSessionDoc } from '@/services/sessions';
 import { useAttendance, useCurrentUser, useSessions } from '@/store/hooks';
 import { AttendanceRecord, PracticalSession } from '@/types/attendance';
 import { formatDateIndonesian } from '@/utils/formatTime';
+import { isPresentAttendanceRecord } from '@/utils/lateness';
 import { safeBack } from '@/utils/navigation';
 
 export default function StudentAttendanceDetailRoute() {
@@ -76,21 +77,31 @@ export default function StudentAttendanceDetailRoute() {
 
   const session = realtimeSession || (sessionId ? getSessionById(sessionId) : undefined);
 
-  // Cek apakah praktikan aktif sudah tercatat hadir (dari real-time atau store lokal)
-  const realtimeAttendedRecord = realtimeRecords.find(
+  // Cek apakah praktikan aktif sudah tercatat hadir (tidak termasuk EXCUSED_ABSENCE)
+  const realtimeStudentRecord = realtimeRecords.find(
     (rec) => rec.studentId === currentUser.id
   );
-  const localAttended = session
-    ? isAlreadyAttended(session.id, currentUser.id)
-    : false;
-  const attended = Boolean(realtimeAttendedRecord || localAttended);
+  const isExcusedRecord =
+    realtimeStudentRecord?.attendanceStatus === 'EXCUSED_ABSENCE';
+  const realtimePresentRecord =
+    realtimeStudentRecord && isPresentAttendanceRecord(realtimeStudentRecord)
+      ? realtimeStudentRecord
+      : undefined;
+  const localAttended =
+    !isExcusedRecord && session
+      ? isAlreadyAttended(session.id, currentUser.id)
+      : false;
+  const attended = Boolean(realtimePresentRecord || localAttended);
 
   // Ambil record presensi praktikan untuk sesi ini jika sudah hadir
   const attendedRecord =
-    realtimeAttendedRecord ||
+    realtimePresentRecord ||
     (attended && session
       ? attendanceRecords.find(
-          (rec) => rec.sessionId === session.id && rec.studentId === currentUser.id
+          (rec) =>
+            rec.sessionId === session.id &&
+            rec.studentId === currentUser.id &&
+            isPresentAttendanceRecord(rec)
         )
       : undefined);
 
@@ -328,7 +339,7 @@ export default function StudentAttendanceDetailRoute() {
             record={attendedRecord}
             style={styles.successCard}
           />
-        ) : sessionPermit?.status === 'APPROVED' ? (
+        ) : sessionPermit?.status === 'APPROVED' || isExcusedRecord ? (
           <Card variant="default" padding="md" style={styles.permitApprovedCard}>
             <View style={styles.permitApprovedHeader}>
               <View style={styles.permitIconWrap}>
@@ -342,9 +353,13 @@ export default function StudentAttendanceDetailRoute() {
               </View>
             </View>
             <AppText variant="bodySm" color={Colors.textSecondary}>
-              Alasan: &ldquo;{sessionPermit.reason}&rdquo;
+              Alasan: &ldquo;
+              {sessionPermit?.reason ||
+                realtimeStudentRecord?.notes ||
+                'Izin praktikum telah disetujui Asprak (bebas denda).'}
+              &rdquo;
             </AppText>
-            {sessionPermit.decisionNote ? (
+            {sessionPermit?.decisionNote ? (
               <View style={styles.permitDecisionNote}>
                 <AppText variant="caption" weight="bold" color={Colors.primaryDark}>
                   Catatan Asisten ({sessionPermit.reviewedBy || 'Asisten'}):

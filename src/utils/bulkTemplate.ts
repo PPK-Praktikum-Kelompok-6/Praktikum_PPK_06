@@ -325,7 +325,9 @@ export function parseBulkCsv(
 
   if (lines.length === 0) return [];
 
+  const requiredHeaders = getBulkHeaders(kind);
   const allHeaders = getAllBulkHeaders(kind);
+  // Deteksi delimiter (koma atau titik koma dari Excel Indonesia)
   const firstLine = lines[0];
   const commaCount = (firstLine.match(/,/g) || []).length;
   const semiCount = (firstLine.match(/;/g) || []).length;
@@ -337,6 +339,7 @@ export function parseBulkCsv(
   const allNormalized = allHeaders.map((h) => h.toLowerCase());
   const hasHeaderRow = firstCells.some((cell) => allNormalized.includes(cell));
 
+  // Petakan indeks kolom bila header ada
   const colIndexMap: Record<string, number> = {};
   if (hasHeaderRow) {
     allHeaders.forEach((key) => {
@@ -346,7 +349,11 @@ export function parseBulkCsv(
       }
     });
   } else {
-    allHeaders.forEach((key, idx) => {
+    const fallbackHeaders =
+      splitCsvLine(firstLine, delimiter).length > requiredHeaders.length
+        ? allHeaders
+        : requiredHeaders;
+    fallbackHeaders.forEach((key, idx) => {
       colIndexMap[key] = idx;
     });
   }

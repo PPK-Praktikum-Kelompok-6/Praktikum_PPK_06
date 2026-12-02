@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -11,6 +10,7 @@ import {
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 import { PracticalSession } from '@/types/attendance';
 import { Coordinates, LabLocation } from '@/types/lab';
@@ -291,7 +291,7 @@ export function InteractiveLabMap({
                   : Colors.warning;
 
                 const fillColor = isSelected
-                  ? 'rgba(37, 99, 235, 0.16)'
+                  ? 'rgba(88, 56, 223, 0.16)'
                   : hasOngoing
                   ? 'rgba(5, 150, 105, 0.16)'
                   : 'rgba(217, 119, 6, 0.12)';
@@ -519,14 +519,15 @@ export function InteractiveLabMap({
         </View>
       </Card>
 
-      {/* Daftar Chip Cepat Pemilihan Marker Laboratorium */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.labChipsRow}
-      >
-        {labs.map((lab) => {
-          const isSelected = selectedLab?.id === lab.id;
+      {/* Pemilih Dropdown Laboratorium (Pencarian & Status) */}
+      <SearchablePicker
+        label="PILIH LABORATORIUM DI PETA"
+        modalTitle="Pilih Laboratorium di Peta"
+        placeholder="Pilih laboratorium..."
+        searchPlaceholder="Cari nama lab, gedung, atau status..."
+        iconName="business-outline"
+        value={selectedLab?.id ?? ''}
+        options={labs.map((lab) => {
           const stats = getLabSessionStats(lab, sessions);
           const dist = userCoords
             ? calculateDistanceMeters(userCoords, {
@@ -534,51 +535,32 @@ export function InteractiveLabMap({
                 longitude: lab.longitude,
               })
             : null;
+          const badgeText =
+            stats.openCount > 0
+              ? `${stats.openCount} Berlangsung`
+              : stats.upcomingCount > 0
+              ? `${stats.upcomingCount} Berikutnya`
+              : 'Kosong';
+          const badgeVariant =
+            stats.openCount > 0
+              ? 'open'
+              : stats.upcomingCount > 0
+              ? 'waiting'
+              : 'closed';
 
-          return (
-            <Pressable
-              key={lab.id}
-              onPress={() => onSelectLab(lab)}
-              style={[styles.labChip, isSelected && styles.labChipSelected]}
-            >
-              <View
-                style={[
-                  styles.chipStatusDot,
-                  stats.openCount > 0
-                    ? styles.pinOpen
-                    : stats.upcomingCount > 0
-                    ? styles.pinWaiting
-                    : styles.pinIdle,
-                ]}
-              />
-              <View style={styles.labChipTexts}>
-                <AppText
-                  variant="caption"
-                  weight="bold"
-                  numberOfLines={1}
-                  color={isSelected ? Colors.textWhite : Colors.text}
-                >
-                  {lab.name}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  numberOfLines={1}
-                  color={
-                    isSelected ? Colors.textWhiteMuted : Colors.textSecondary
-                  }
-                >
-                  {stats.openCount > 0
-                    ? `${stats.openCount} Berlangsung`
-                    : stats.upcomingCount > 0
-                    ? `${stats.upcomingCount} Berikutnya`
-                    : 'Kosong'}
-                  {dist !== null ? ` • ${dist}m` : ''}
-                </AppText>
-              </View>
-            </Pressable>
-          );
+          return {
+            value: lab.id,
+            label: lab.name,
+            subtitle: `${lab.building}${dist !== null ? ` • ${dist} m` : ''}`,
+            badgeText,
+            badgeVariant,
+          };
         })}
-      </ScrollView>
+        onSelect={(id) => {
+          const found = labs.find((l) => l.id === id);
+          if (found) onSelectLab(found);
+        }}
+      />
     </View>
   );
 }
@@ -770,34 +752,6 @@ const styles = StyleSheet.create({
   legendDot: {
     width: 9,
     height: 9,
-    borderRadius: Radius.full,
-  },
-  labChipsRow: {
-    gap: Spacing.sm,
-    paddingVertical: Spacing.xs,
-  },
-  labChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.surface,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 2,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  labChipTexts: {
-    flexShrink: 1,
-    gap: Spacing.xxs,
-  },
-  labChipSelected: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primaryDark,
-  },
-  chipStatusDot: {
-    width: 10,
-    height: 10,
     borderRadius: Radius.full,
   },
 });

@@ -14,6 +14,7 @@ import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { Icon } from '@/components/ui/Icon';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { OFFICIAL_COURSES } from '@/constants/courses';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { upsertLabLocation } from '@/services/labs';
@@ -216,38 +217,18 @@ export function LabConfigModal({
             ) : null}
 
             {/* Pilihan Mata Kuliah */}
-            <View style={styles.formGroup}>
-              <AppText variant="caption" color={Colors.textMuted} weight="bold">
-                MATA KULIAH TERKAIT *
-              </AppText>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.courseScroll}
-              >
-                {OFFICIAL_COURSES.map((course) => {
-                  const selected = course === courseName;
-                  return (
-                    <Pressable
-                      key={course}
-                      onPress={() => setCourseName(course)}
-                      style={[
-                        styles.courseChip,
-                        selected && styles.courseChipSelected,
-                      ]}
-                    >
-                      <AppText
-                        variant="caption"
-                        weight={selected ? 'bold' : 'medium'}
-                        color={selected ? Colors.textWhite : Colors.textSecondary}
-                      >
-                        {course}
-                      </AppText>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
+            <SearchablePicker
+              presentation="inline"
+              label="MATA KULIAH TERKAIT *"
+              placeholder="Pilih mata kuliah..."
+              searchPlaceholder="Cari mata kuliah..."
+              value={courseName}
+              options={OFFICIAL_COURSES.map((course) => ({
+                value: course,
+                label: course,
+              }))}
+              onSelect={setCourseName}
+            />
 
             {/* Nama Lab & Gedung */}
             <View style={styles.formGroup}>
@@ -541,22 +522,6 @@ const styles = StyleSheet.create({
   },
   formGroup: {
     gap: Spacing.xs,
-  },
-  courseScroll: {
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  courseChip: {
-    paddingVertical: Spacing.xs + 2,
-    paddingHorizontal: Spacing.sm + 4,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  courseChipSelected: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primaryDark,
   },
   rowHeader: {
     flexDirection: 'row',

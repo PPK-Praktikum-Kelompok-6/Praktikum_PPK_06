@@ -10,6 +10,7 @@ import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { Icon } from '@/components/ui/Icon';
 import { LiveClock } from '@/components/ui/LiveClock';
 import { Screen } from '@/components/ui/Screen';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CreateSessionModal } from '@/features/sessions/components/CreateSessionModal';
 import { SessionCard } from '@/features/sessions/components/SessionCard';
@@ -330,62 +331,24 @@ export default function AssistantScheduleRoute() {
         )}
       </View>
 
-      {/* Pilihan Filter Tab Kelas */}
+      {/* Pilihan Filter Kelas (Dropdown) */}
       <View style={styles.classSelectorWrap}>
-        <View style={styles.classSelectorHeader}>
-          <Icon name="layers-outline" size={16} color={Colors.primary} />
-          <AppText variant="caption" weight="bold" color={Colors.primary}>
-            FILTER SESI PER KELAS
-          </AppText>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.classTabsScroll}
-        >
-          <Pressable
-            style={[
-              styles.classTabChip,
-              selectedClassTab === 'ALL' && styles.classTabChipActive,
-            ]}
-            onPress={() => setSelectedClassTab('ALL')}
-          >
-            <AppText
-              variant="caption"
-              weight={selectedClassTab === 'ALL' ? 'bold' : 'regular'}
-              color={
-                selectedClassTab === 'ALL'
-                  ? Colors.textWhite
-                  : Colors.textSecondary
-              }
-            >
-              Semua Kelas
-            </AppText>
-          </Pressable>
-
-          {classTabOptions.map((code) => {
-            const isTabActive =
-              selectedClassTab.toUpperCase() === code.toUpperCase();
-            return (
-              <Pressable
-                key={code}
-                style={[
-                  styles.classTabChip,
-                  isTabActive && styles.classTabChipActive,
-                ]}
-                onPress={() => setSelectedClassTab(code)}
-              >
-                <AppText
-                  variant="caption"
-                  weight={isTabActive ? 'bold' : 'regular'}
-                  color={isTabActive ? Colors.textWhite : Colors.textSecondary}
-                >
-                  Kelas {code}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <SearchablePicker
+          label="FILTER SESI PER KELAS"
+          modalTitle="Filter Sesi per Kelas"
+          placeholder="Semua Kelas"
+          searchPlaceholder="Cari kode kelas..."
+          iconName="layers-outline"
+          value={selectedClassTab}
+          options={[
+            { value: 'ALL', label: 'Semua Kelas' },
+            ...classTabOptions.map((code) => ({
+              value: code,
+              label: `Kelas ${code}`,
+            })),
+          ]}
+          onSelect={setSelectedClassTab}
+        />
       </View>
 
       {/* Filter Status Sesi */}
@@ -574,28 +537,6 @@ const styles = StyleSheet.create({
   },
   classSelectorWrap: {
     marginBottom: Spacing.md,
-  },
-  classSelectorHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    marginBottom: Spacing.xs,
-  },
-  classTabsScroll: {
-    gap: Spacing.xs,
-    paddingVertical: 2,
-  },
-  classTabChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs + 2,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  classTabChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
   },
   filterScroll: {
     marginBottom: Spacing.lg,
