@@ -11,10 +11,11 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 
 import { normalizeCourseName } from '@/constants/courses';
-import { PracticalSession } from '@/types/attendance';
+import { PracticalClass, PracticalSession } from '@/types/attendance';
 import { FineRecord, PaymentTransaction } from '@/types/fine';
 import { LabLocation } from '@/types/lab';
 import { isRoomMatchingLab } from '@/utils/geo';
@@ -447,12 +448,56 @@ export interface BulkStudentRowInput {
   studentName: string;
   studentNim: string;
   email: string;
+  courseName?: string;
+  classCode?: string;
 }
 
 export interface BulkAssistantRowInput {
   assistantName: string;
   assistantCode: string;
   email: string;
+  courseName?: string;
+  classCode?: string;
+}
+
+export interface BulkClassFilter {
+  courseFilter?: string;
+  onlyOpen?: boolean;
+  searchQuery?: string;
+}
+
+export interface BulkClassDistributionOptions {
+  requireRowClassMatch?: boolean;
+}
+
+/**
+ * Memfilter daftar kelas target untuk mode upload "Semua Kelas"
+ * berdasarkan mata kuliah, status aktif kelas, dan kata kunci pencarian.
+ */
+export function filterClassesForBulkTarget(
+  classes: PracticalClass[],
+  filter: BulkClassFilter
+): PracticalClass[] {
+  const normalizedCourse =
+    filter.courseFilter && filter.courseFilter !== 'ALL'
+      ? normalizeCourseName(filter.courseFilter).toLowerCase()
+      : '';
+  const queryText = (filter.searchQuery ?? '').trim().toLowerCase();
+
+  return classes.filter((cls) => {
+    if (filter.onlyOpen && cls.isOpen === false) {
+      return false;
+    }
+    if (normalizedCourse) {
+      const clsCourse = normalizeCourseName(cls.courseName).toLowerCase();
+      if (clsCourse !== normalizedCourse) return false;
+    }
+    if (queryText) {
+      const haystack = `${cls.courseName} ${cls.classCode} ${cls.room}`.toLowerCase();
+      if (!haystack.includes(queryText)) return false;
+    }
+    return true;
+  });
 }
 
 async function resolveOrCreateMemberUser(params: {
@@ -460,10 +505,12 @@ async function resolveOrCreateMemberUser(params: {
   name: string;
   identifier: string;
   email: string;
+  classCode?: string;
 }): Promise<{ uid: string; created: boolean }> {
   const normalizedEmail = params.email.trim().toLowerCase();
   const cleanIdentifier = params.identifier.trim();
   const cleanName = params.name.trim();
+  const normalizedClassCode = params.classCode?.trim().toUpperCase();
 
   if (isFirebaseConfigured) {
     try {
@@ -474,7 +521,15 @@ async function resolveOrCreateMemberUser(params: {
       );
       const emailSnap = await getDocs(qEmail);
       if (!emailSnap.empty) {
-        return { uid: emailSnap.docs[0].id, created: false };
+        const existingUid = emailSnap.docs[0].id;
+        if (normalizedClassCode) {
+          await setDoc(
+            doc(db, 'users', existingUid),
+            { enrolledClasses: arrayUnion(normalizedClassCode) },
+            { merge: true }
+          );
+        }
+        return { uid: existingUid, created: false };
       }
 
       // 2. Cari berdasar NIM / Kode Asisten
@@ -484,7 +539,15 @@ async function resolveOrCreateMemberUser(params: {
       );
       const idfSnap = await getDocs(qIdf);
       if (!idfSnap.empty) {
-        return { uid: idfSnap.docs[0].id, created: false };
+        const existingUid = idfSnap.docs[0].id;
+        if (normalizedClassCode) {
+          await setDoc(
+            doc(db, 'users', existingUid),
+            { enrolledClasses: arrayUnion(normalizedClassCode) },
+            { merge: true }
+          );
+        }
+        return { uid: existingUid, created: false };
       }
 
       // 3. Buat dokumen profil baru di Firestore `users`
@@ -501,14 +564,14 @@ async function resolveOrCreateMemberUser(params: {
           role: params.role,
           identifier: cleanIdentifier,
           approvalStatus: 'APPROVED',
-          enrolledClasses: [],
+          enrolledClasses: normalizedClassCode ? [normalizedClassCode] : [],
           createdAt: new Date().toISOString(),
         },
         { merge: true }
       );
       return { uid: newUid, created: true };
     } catch (err) {
-      console.warn('Gagal menyinkronkan user anggota lab ke Firestore:', err);
+      console.warn('Gagal menyinkronkan user anggota ke Firestore:', err);
     }
   }
 
@@ -658,6 +721,443 @@ export async function insertAssistantsToLab(
     addedCount: resolvedIds.length,
     createdUsersCount,
     assistantIds: resolvedIds,
+  };
+}
+
+interface BatchWriteOp {
+  ref: ReturnType<typeof doc>;
+  data: Record<string, any>;
+}
+
+async function commitBatchOperations(ops: BatchWriteOp[]): Promise<void> {
+  if (!isFirebaseConfigured || ops.length === 0) return;
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    ops.slice(i, i + CHUNK_SIZE).forEach((op) => {
+      batch.set(op.ref, op.data, { merge: true });
+    });
+    await batch.commit();
+  }
+}
+
+async function loadExistingUsersIndex(): Promise<{
+  byEmail: Map<string, string>;
+  byIdentifier: Map<string, string>;
+}> {
+  const byEmail = new Map<string, string>();
+  const byIdentifier = new Map<string, string>();
+
+  if (isFirebaseConfigured) {
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      snap.docs.forEach((d) => {
+        const data = d.data() as Record<string, any>;
+        const email = String(data.email || '').trim().toLowerCase();
+        const identifier = String(data.identifier || '').trim().toUpperCase();
+        if (email) byEmail.set(email, d.id);
+        if (identifier) byIdentifier.set(identifier, d.id);
+      });
+    } catch (err) {
+      console.warn('Gagal membaca indeks users Firestore:', err);
+    }
+  }
+
+  return { byEmail, byIdentifier };
+}
+
+function resolveTargetClassForRow(
+  targetClasses: PracticalClass[],
+  row: { courseName?: string; classCode?: string },
+  rowIndex: number,
+  requireRowClassMatch?: boolean
+): PracticalClass | null {
+  if (targetClasses.length === 0) return null;
+
+  const rawCourse = row.courseName?.trim() || '';
+  const normCourse = rawCourse ? normalizeCourseName(rawCourse).toLowerCase() : '';
+  const normCode = (row.classCode?.trim() || '').toUpperCase();
+
+  if (normCourse && normCode) {
+    const exactMatch = targetClasses.find(
+      (c) =>
+        normalizeCourseName(c.courseName).toLowerCase() === normCourse &&
+        c.classCode.trim().toUpperCase() === normCode
+    );
+    return exactMatch ?? null;
+  }
+
+  if (normCode) {
+    const codeMatches = targetClasses.filter(
+      (c) => c.classCode.trim().toUpperCase() === normCode
+    );
+    if (codeMatches.length > 0) {
+      return codeMatches[rowIndex % codeMatches.length];
+    }
+    return null;
+  }
+
+  if (normCourse) {
+    const courseMatches = targetClasses.filter(
+      (c) => normalizeCourseName(c.courseName).toLowerCase() === normCourse
+    );
+    if (courseMatches.length > 0) {
+      return courseMatches[rowIndex % courseMatches.length];
+    }
+    return null;
+  }
+
+  if (requireRowClassMatch) {
+    return null;
+  }
+
+  return targetClasses[rowIndex % targetClasses.length];
+}
+
+interface NormalizedMemberRow {
+  name: string;
+  identifier: string;
+  email: string;
+  courseName?: string;
+  classCode?: string;
+}
+
+async function distributeMembersAcrossClasses(params: {
+  role: 'STUDENT' | 'ASSISTANT';
+  targetClasses: PracticalClass[];
+  rows: NormalizedMemberRow[];
+  updatedBy?: string;
+  options?: BulkClassDistributionOptions;
+}): Promise<{
+  addedCount: number;
+  createdUsersCount: number;
+  updatedClassesCount: number;
+  skippedCount: number;
+  memberIds: string[];
+}> {
+  const { role, targetClasses, rows, updatedBy, options } = params;
+  if (targetClasses.length === 0) {
+    throw new Error('Tidak ada kelas tujuan yang memenuhi filter.');
+  }
+
+  const { byEmail, byIdentifier } = await loadExistingUsersIndex();
+  const nowIso = new Date().toISOString();
+  const prefix = role === 'STUDENT' ? 'stu' : 'ast';
+
+  const userAgg = new Map<
+    string,
+    {
+      uid: string;
+      name: string;
+      email: string;
+      identifier: string;
+      enrolledClasses: Set<string>;
+      isNew: boolean;
+    }
+  >();
+  const classAgg = new Map<
+    string,
+    {
+      cls: PracticalClass;
+      memberIds: string[];
+      memberNames: string[];
+    }
+  >();
+  const labAgg = new Map<string, Set<string>>();
+
+  let createdUsersCount = 0;
+  let skippedCount = 0;
+
+  rows.forEach((row, index) => {
+    const cleanName = row.name.trim();
+    const cleanIdentifier =
+      role === 'ASSISTANT'
+        ? row.identifier.trim().toUpperCase()
+        : row.identifier.trim();
+    const normalizedEmail = row.email.trim().toLowerCase();
+    if (!cleanName || !cleanIdentifier || !normalizedEmail) return;
+
+    const matchedClass = resolveTargetClassForRow(
+      targetClasses,
+      row,
+      index,
+      options?.requireRowClassMatch
+    );
+    if (!matchedClass) {
+      skippedCount++;
+      return;
+    }
+
+    const slug = cleanIdentifier.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    let uid =
+      byEmail.get(normalizedEmail) ||
+      byIdentifier.get(cleanIdentifier.toUpperCase());
+    let isNew = false;
+    if (!uid) {
+      uid = isFirebaseConfigured
+        ? `aslab-${prefix}-${slug || `${Date.now()}-${index}`}`
+        : `local-${role.toLowerCase()}-${slug || `${Date.now()}-${index}`}`;
+      byEmail.set(normalizedEmail, uid);
+      byIdentifier.set(cleanIdentifier.toUpperCase(), uid);
+      isNew = true;
+      createdUsersCount++;
+    }
+
+    const classCode = matchedClass.classCode.trim().toUpperCase();
+    const userEntry = userAgg.get(uid) || {
+      uid,
+      name: cleanName,
+      email: normalizedEmail,
+      identifier: cleanIdentifier,
+      enrolledClasses: new Set<string>(),
+      isNew,
+    };
+    if (classCode) {
+      userEntry.enrolledClasses.add(classCode);
+    }
+    userAgg.set(uid, userEntry);
+
+    const clsEntry = classAgg.get(matchedClass.id) || {
+      cls: matchedClass,
+      memberIds: [],
+      memberNames: [],
+    };
+    if (!clsEntry.memberIds.includes(uid)) {
+      clsEntry.memberIds.push(uid);
+      clsEntry.memberNames.push(cleanName);
+    }
+    classAgg.set(matchedClass.id, clsEntry);
+
+    const matchingLab = localLabsStore.find((lab) =>
+      isRoomMatchingLab(matchedClass.room, lab)
+    );
+    if (matchingLab) {
+      const labSet = labAgg.get(matchingLab.id) || new Set<string>();
+      labSet.add(uid);
+      labAgg.set(matchingLab.id, labSet);
+    }
+  });
+
+  const resolvedIds = Array.from(userAgg.keys());
+  if (resolvedIds.length === 0) {
+    return {
+      addedCount: 0,
+      createdUsersCount: 0,
+      updatedClassesCount: 0,
+      skippedCount,
+      memberIds: [],
+    };
+  }
+
+  if (isFirebaseConfigured) {
+    const ops: BatchWriteOp[] = [];
+
+    userAgg.forEach((u) => {
+      const userData: Record<string, any> = {
+        email: u.email,
+        name: u.name,
+        role,
+        identifier: u.identifier,
+        approvalStatus: 'APPROVED',
+        updatedAt: nowIso,
+      };
+      if (u.isNew) userData.createdAt = nowIso;
+      if (u.enrolledClasses.size > 0) {
+        userData.enrolledClasses = arrayUnion(...Array.from(u.enrolledClasses));
+      }
+      ops.push({ ref: doc(db, 'users', u.uid), data: userData });
+    });
+
+    classAgg.forEach(({ cls, memberIds, memberNames }) => {
+      const classCode = cls.classCode.trim().toUpperCase();
+      const baseData: Record<string, any> = {
+        id: cls.id,
+        courseName: normalizeCourseName(cls.courseName),
+        classCode,
+        room: cls.room,
+        isOpen: cls.isOpen ?? true,
+        updatedBy: updatedBy || 'Asisten Laboratorium',
+        updatedAt: nowIso,
+      };
+      if (role === 'STUDENT') {
+        baseData.studentIds = arrayUnion(...memberIds);
+      } else {
+        const mergedAssistantIds = Array.from(
+          new Set([...(cls.assistantIds ?? []), ...memberIds])
+        );
+        const mergedAssistantNames = Array.from(
+          new Set([...(cls.assistantNames ?? []), ...memberNames])
+        );
+        baseData.assistantId = cls.assistantId || mergedAssistantIds[0] || '';
+        baseData.assistantName = mergedAssistantNames.join(', ');
+        baseData.assistantIds = arrayUnion(...memberIds);
+        baseData.assistantNames = arrayUnion(...memberNames);
+      }
+      ops.push({ ref: doc(db, 'classes', cls.id), data: baseData });
+    });
+
+    labAgg.forEach((uids, targetLabId) => {
+      const idsArr = Array.from(uids);
+      ops.push({
+        ref: doc(db, 'labs', targetLabId),
+        data:
+          role === 'STUDENT'
+            ? {
+                assignedStudentIds: arrayUnion(...idsArr),
+                updatedBy: updatedBy || 'Asisten Laboratorium',
+                updatedAt: nowIso,
+              }
+            : {
+                assignedAssistantIds: arrayUnion(...idsArr),
+                updatedBy: updatedBy || 'Asisten Laboratorium',
+                updatedAt: nowIso,
+              },
+      });
+    });
+
+    await commitBatchOperations(ops);
+  }
+
+  if (labAgg.size > 0) {
+    localLabsStore = localLabsStore.map((lab) => {
+      const newUids = labAgg.get(lab.id);
+      if (!newUids) return lab;
+      const newArr = Array.from(newUids);
+      return role === 'STUDENT'
+        ? {
+            ...lab,
+            assignedStudentIds: Array.from(
+              new Set([...(lab.assignedStudentIds ?? []), ...newArr])
+            ),
+            updatedBy: updatedBy || lab.updatedBy,
+            updatedAt: nowIso,
+          }
+        : {
+            ...lab,
+            assignedAssistantIds: Array.from(
+              new Set([...(lab.assignedAssistantIds ?? []), ...newArr])
+            ),
+            updatedBy: updatedBy || lab.updatedBy,
+            updatedAt: nowIso,
+          };
+    });
+    notifyLabListeners();
+  }
+
+  return {
+    addedCount: resolvedIds.length,
+    createdUsersCount,
+    updatedClassesCount: classAgg.size,
+    skippedCount,
+    memberIds: resolvedIds,
+  };
+}
+
+/**
+ * Menambahkan 1 atau banyak praktikan ke satu atau banyak kelas target (`classes`).
+ */
+export async function insertStudentsToClasses(
+  targetClasses: PracticalClass[],
+  rows: BulkStudentRowInput[],
+  updatedBy?: string,
+  options?: BulkClassDistributionOptions
+): Promise<{
+  addedCount: number;
+  createdUsersCount: number;
+  updatedClassesCount: number;
+  skippedCount: number;
+  studentIds: string[];
+}> {
+  const res = await distributeMembersAcrossClasses({
+    role: 'STUDENT',
+    targetClasses,
+    rows: rows.map((r) => ({
+      name: r.studentName,
+      identifier: r.studentNim,
+      email: r.email,
+      courseName: r.courseName,
+      classCode: r.classCode,
+    })),
+    updatedBy,
+    options,
+  });
+  return {
+    addedCount: res.addedCount,
+    createdUsersCount: res.createdUsersCount,
+    updatedClassesCount: res.updatedClassesCount,
+    skippedCount: res.skippedCount,
+    studentIds: res.memberIds,
+  };
+}
+
+/**
+ * Menambahkan 1 atau banyak praktikan ke satu kelas target (`classes`).
+ */
+export async function insertStudentsToClass(
+  targetClass: PracticalClass,
+  rows: BulkStudentRowInput[],
+  updatedBy?: string
+): Promise<{ addedCount: number; createdUsersCount: number; studentIds: string[] }> {
+  if (!targetClass?.id) throw new Error('Kelas tujuan wajib dipilih.');
+  const res = await insertStudentsToClasses([targetClass], rows, updatedBy);
+  return {
+    addedCount: res.addedCount,
+    createdUsersCount: res.createdUsersCount,
+    studentIds: res.studentIds,
+  };
+}
+
+/**
+ * Menambahkan 1 atau banyak asprak ke satu atau banyak kelas target (`classes`).
+ */
+export async function insertAssistantsToClasses(
+  targetClasses: PracticalClass[],
+  rows: BulkAssistantRowInput[],
+  updatedBy?: string,
+  options?: BulkClassDistributionOptions
+): Promise<{
+  addedCount: number;
+  createdUsersCount: number;
+  updatedClassesCount: number;
+  skippedCount: number;
+  assistantIds: string[];
+}> {
+  const res = await distributeMembersAcrossClasses({
+    role: 'ASSISTANT',
+    targetClasses,
+    rows: rows.map((r) => ({
+      name: r.assistantName,
+      identifier: r.assistantCode,
+      email: r.email,
+      courseName: r.courseName,
+      classCode: r.classCode,
+    })),
+    updatedBy,
+    options,
+  });
+  return {
+    addedCount: res.addedCount,
+    createdUsersCount: res.createdUsersCount,
+    updatedClassesCount: res.updatedClassesCount,
+    skippedCount: res.skippedCount,
+    assistantIds: res.memberIds,
+  };
+}
+
+/**
+ * Menambahkan 1 atau banyak asprak ke satu kelas target (`classes`).
+ */
+export async function insertAssistantsToClass(
+  targetClass: PracticalClass,
+  rows: BulkAssistantRowInput[],
+  updatedBy?: string
+): Promise<{ addedCount: number; createdUsersCount: number; assistantIds: string[] }> {
+  if (!targetClass?.id) throw new Error('Kelas tujuan wajib dipilih.');
+  const res = await insertAssistantsToClasses([targetClass], rows, updatedBy);
+  return {
+    addedCount: res.addedCount,
+    createdUsersCount: res.createdUsersCount,
+    assistantIds: res.assistantIds,
   };
 }
 

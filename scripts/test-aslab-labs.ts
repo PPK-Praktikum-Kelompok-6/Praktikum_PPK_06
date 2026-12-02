@@ -101,4 +101,25 @@ assertEqual(blankRow.data.name, 'Lab Baru', 'prefill name');
 assertEqual(blankRow.missingFields.length, 6, '6 remaining required fields');
 console.log('[TEST 5] ASSISTANTS CSV & single blank staging row PASS');
 
+// 6. Template & parsing mode "Semua Kelas" dengan kolom opsional courseName & classCode
+const multiClassStudentsCsv = generateBulkCsvTemplate('STUDENTS', true);
+const parsedMultiClassStudents = parseBulkCsv('STUDENTS', multiClassStudentsCsv);
+assertEqual(parsedMultiClassStudents.length, 2, 'multiClassStudents.length');
+assertEqual(
+  parsedMultiClassStudents[0].data.courseName,
+  'Basis Data',
+  'multi-class student courseName'
+);
+assertEqual(
+  parsedMultiClassStudents[0].data.classCode,
+  'A1',
+  'multi-class student classCode'
+);
+assertEqual(
+  parsedMultiClassStudents[0].missingFields.length,
+  0,
+  'multi-class student row valid'
+);
+console.log('[TEST 6] Multi-class CSV template & optional class columns PASS');
+
 console.log('\n=== ALL SPRINT 4 ASLAB BULK & STAGING TESTS PASSED ===');
