@@ -49,6 +49,7 @@ export async function createPaymentTransaction(
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
+        'ngrok-skip-browser-warning': 'true',
       },
       body: JSON.stringify({ fineId, studentId }),
     });
@@ -100,7 +101,10 @@ export async function syncPaymentStatus(
       `${baseUrl}/api/payments/sync/${encodeURIComponent(orderId)}`,
       {
         method: 'POST',
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+        },
       }
     );
     const data = (await response.json()) as {
