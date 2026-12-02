@@ -52,6 +52,7 @@ import { FineRecord } from '@/types/fine';
 import { LabLocation } from '@/types/lab';
 import { formatDateIndonesian } from '@/utils/formatTime';
 import { isRoomMatchingLab } from '@/utils/geo';
+import { safeBack } from '@/utils/navigation';
 import {
   DEFAULT_FINE_AMOUNT,
   DEFAULT_GRACE_PERIOD_MINUTES,
@@ -218,7 +219,7 @@ export default function AssistantSessionDetailRoute() {
       <Screen>
         <View style={styles.topNav}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => safeBack('/assistant')}
             hitSlop={8}
             style={styles.backButton}
             accessibilityRole="button"
@@ -342,7 +343,7 @@ export default function AssistantSessionDetailRoute() {
       {/* Top Header Navigation */}
       <View style={styles.topNav}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => safeBack('/assistant')}
           hitSlop={8}
           style={styles.backButton}
           accessibilityRole="button"

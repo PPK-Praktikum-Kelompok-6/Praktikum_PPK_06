@@ -49,6 +49,7 @@ import {
   formatRupiah,
   isPresentAttendanceRecord,
 } from '@/utils/lateness';
+import { safeBack } from '@/utils/navigation';
 
 type LabWithPolicy = LabLocation & {
   gracePeriodMinutes?: number;
@@ -446,7 +447,7 @@ export default function StudentCheckInRoute() {
         <View style={styles.topNav}>
           <Pressable
             hitSlop={8}
-            onPress={() => router.back()}
+            onPress={() => safeBack('/student')}
             style={({ pressed }) => [
               styles.backButton,
               pressed && styles.backButtonPressed,
@@ -478,7 +479,7 @@ export default function StudentCheckInRoute() {
         <View style={styles.topNav}>
           <Pressable
             hitSlop={8}
-            onPress={() => router.back()}
+            onPress={() => safeBack('/student')}
             style={({ pressed }) => [
               styles.backButton,
               pressed && styles.backButtonPressed,
@@ -498,7 +499,7 @@ export default function StudentCheckInRoute() {
           message="Informasi sesi praktikum tidak ditemukan."
           iconName="alert-circle-outline"
           actionLabel="Kembali"
-          onAction={() => router.back()}
+          onAction={() => safeBack('/student')}
         />
       </Screen>
     );
@@ -522,7 +523,7 @@ export default function StudentCheckInRoute() {
         <View style={styles.topNav}>
           <Pressable
             hitSlop={8}
-            onPress={() => router.back()}
+            onPress={() => safeBack('/student')}
             style={({ pressed }) => [
               styles.backButton,
               pressed && styles.backButtonPressed,
@@ -574,7 +575,7 @@ export default function StudentCheckInRoute() {
       <View style={styles.topNav}>
         <Pressable
           hitSlop={8}
-          onPress={() => router.back()}
+          onPress={() => safeBack('/student')}
           style={({ pressed }) => [
             styles.backButton,
             pressed && styles.backButtonPressed,

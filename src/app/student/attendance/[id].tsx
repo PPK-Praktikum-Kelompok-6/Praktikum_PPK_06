@@ -20,6 +20,7 @@ import { PracticalClass, subscribeSessionDoc } from '@/services/sessions';
 import { useAttendance, useCurrentUser, useSessions } from '@/store/hooks';
 import { AttendanceRecord, PracticalSession } from '@/types/attendance';
 import { formatDateIndonesian } from '@/utils/formatTime';
+import { safeBack } from '@/utils/navigation';
 
 export default function StudentAttendanceDetailRoute() {
   const params = useLocalSearchParams<{ id?: string }>();
@@ -118,7 +119,7 @@ export default function StudentAttendanceDetailRoute() {
         <View style={styles.navHeader}>
           <Pressable
             hitSlop={8}
-            onPress={() => router.back()}
+            onPress={() => safeBack('/student')}
             style={({ pressed }) => [
               styles.backButton,
               pressed && styles.backButtonPressed,
@@ -139,7 +140,7 @@ export default function StudentAttendanceDetailRoute() {
           message="Sesi praktikum yang Anda cari tidak tersedia atau ID sesi salah."
           iconName="alert-circle-outline"
           actionLabel="Kembali ke Jadwal"
-          onAction={() => router.back()}
+          onAction={() => safeBack('/student')}
           style={styles.emptyContainer}
         />
       </Screen>
@@ -163,7 +164,7 @@ export default function StudentAttendanceDetailRoute() {
         <View style={styles.navHeader}>
           <Pressable
             hitSlop={8}
-            onPress={() => router.back()}
+            onPress={() => safeBack('/student')}
             style={({ pressed }) => [
               styles.backButton,
               pressed && styles.backButtonPressed,
@@ -197,7 +198,7 @@ export default function StudentAttendanceDetailRoute() {
       <View style={styles.navHeader}>
         <Pressable
           hitSlop={8}
-          onPress={() => router.back()}
+          onPress={() => safeBack('/student')}
           style={({ pressed }) => [
             styles.backButton,
             pressed && styles.backButtonPressed,
