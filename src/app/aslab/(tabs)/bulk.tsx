@@ -43,7 +43,7 @@ import {
   validateStagingRowData,
 } from '@/utils/bulkTemplate';
 
-type DistributionMode = 'CSV_OR_LAB' | 'AUTO_PERIOD';
+type DistributionMode = 'CSV_BRANCH' | 'AUTO_PERIOD' | 'SINGLE_BRANCH';
 
 const BULK_TABS: { key: BulkInsertKind; title: string; subtitle: string }[] = [
   {
@@ -55,13 +55,13 @@ const BULK_TABS: { key: BulkInsertKind; title: string; subtitle: string }[] = [
     key: 'STUDENTS',
     title: '2. Praktikan',
     subtitle:
-      'Masukkan praktikan beserta persebaran semester, mata kuliah, & cabang kelas (atau sebar otomatis).',
+      'Masukkan praktikan dan sebarkan per cabang kelas (sesuai CSV, bagi rata, atau 1 cabang target).',
   },
   {
     key: 'ASSISTANTS',
     title: '3. Asprak',
     subtitle:
-      'Masukkan asprak penanggung jawab beserta persebaran mata kuliah & cabang kelas.',
+      'Masukkan asprak penanggung jawab per cabang kelas & mata kuliah.',
   },
   {
     key: 'ASLABS',
@@ -79,15 +79,19 @@ export default function AslabBulkInsertScreen() {
 
   // Target per opsi terpisah
   const [selectedCourse, setSelectedCourse] = useState<string>(OFFICIAL_COURSES[5]);
-  const [selectedLabIdForStudents, setSelectedLabIdForStudents] = useState<string>('');
-  const [selectedLabIdForAssistants, setSelectedLabIdForAssistants] = useState<string>('');
   const [selectedLabIdForAslabs, setSelectedLabIdForAslabs] = useState<string>('');
 
-  // Mode persebaran untuk Praktikan & Asprak
-  const [distributionMode, setDistributionMode] = useState<DistributionMode>('CSV_OR_LAB');
+  // Mode persebaran per cabang kelas (Praktikan & Asprak)
+  const [distributionMode, setDistributionMode] = useState<DistributionMode>('CSV_BRANCH');
   const [targetSemesterFilter, setTargetSemesterFilter] = useState<
     'ALL' | AcademicSemesterNumber
   >('ALL');
+  const [singleTargetSemester, setSingleTargetSemester] =
+    useState<AcademicSemesterNumber>(periodSemesters[0] ?? 1);
+  const [singleTargetCourse, setSingleTargetCourse] = useState<string>(
+    getCoursesForSemester(periodSemesters[0] ?? 1)[0] ?? OFFICIAL_COURSES[0]
+  );
+  const [singleTargetBranch, setSingleTargetBranch] = useState<string>('A1');
 
   // Staging list terpisah per opsi
   const [stagingByKind, setStagingByKind] = useState<
@@ -119,12 +123,6 @@ export default function AslabBulkInsertScreen() {
     const unsub = subscribeLabs((list) => {
       setLabs(list);
       if (list.length > 0) {
-        setSelectedLabIdForStudents((prev) =>
-          prev && list.some((l) => l.id === prev) ? prev : list[0].id
-        );
-        setSelectedLabIdForAssistants((prev) =>
-          prev && list.some((l) => l.id === prev) ? prev : list[0].id
-        );
         setSelectedLabIdForAslabs((prev) =>
           prev && list.some((l) => l.id === prev) ? prev : list[0].id
         );
@@ -138,19 +136,39 @@ export default function AslabBulkInsertScreen() {
       ? targetSemesterFilter
       : 'ALL';
 
+  const effectiveSingleSemester: AcademicSemesterNumber = periodSemesters.includes(
+    singleTargetSemester
+  )
+    ? singleTargetSemester
+    : periodSemesters[0];
+
+  const singleSemesterCourses = useMemo(
+    () => getCoursesForSemester(effectiveSingleSemester),
+    [effectiveSingleSemester]
+  );
+  const effectiveSingleCourse = singleSemesterCourses.includes(singleTargetCourse)
+    ? singleTargetCourse
+    : singleSemesterCourses[0];
+
+  const singleSemesterBranches = useMemo(
+    () =>
+      getClassLettersForSemester(effectiveSingleSemester).flatMap((letter) =>
+        getBranchesForClassLetter(letter)
+      ),
+    [effectiveSingleSemester]
+  );
+  const effectiveSingleBranch = singleSemesterBranches.includes(singleTargetBranch)
+    ? singleTargetBranch
+    : singleSemesterBranches[0];
+
   const autoDistributeTargets = useMemo<DistributionBranchTarget[]>(() => {
     const semestersToUse =
       effectiveSemesterFilter === 'ALL' ? periodSemesters : [effectiveSemesterFilter];
-    const fallbackLab = labs[0];
     const list: DistributionBranchTarget[] = [];
     for (const sem of semestersToUse) {
       const courses = getCoursesForSemester(sem);
       const letters = getClassLettersForSemester(sem);
       for (const courseName of courses) {
-        const matchedLab =
-          labs.find(
-            (l) => (l.courseName || '').toLowerCase() === courseName.toLowerCase()
-          ) ?? fallbackLab;
         for (const letter of letters) {
           const branches = getBranchesForClassLetter(letter);
           for (const classCode of branches) {
@@ -158,15 +176,13 @@ export default function AslabBulkInsertScreen() {
               semester: sem,
               courseName,
               classCode,
-              labId: matchedLab?.id,
-              labRoom: matchedLab?.name,
             });
           }
         }
       }
     }
     return list;
-  }, [effectiveSemesterFilter, labs, periodSemesters]);
+  }, [effectiveSemesterFilter, periodSemesters]);
 
   const activeRows = stagingByKind[activeKind];
   const activeTabMeta = BULK_TABS.find((t) => t.key === activeKind)!;
@@ -301,17 +317,26 @@ export default function AslabBulkInsertScreen() {
   };
 
   const handleAddSingleRow = () => {
-    const prefill =
-      activeKind === 'LABS'
-        ? {
-            building: 'Gedung E',
-            latitude: '-7.048043',
-            longitude: '110.440956',
-            radiusMeters: '50',
-            gracePeriodMinutes: '15',
-            fineAmount: '10000',
-          }
-        : undefined;
+    let prefill: Partial<Record<string, string>> | undefined;
+    if (activeKind === 'LABS') {
+      prefill = {
+        building: 'Gedung E',
+        latitude: '-7.048043',
+        longitude: '110.440956',
+        radiusMeters: '50',
+        gracePeriodMinutes: '15',
+        fineAmount: '10000',
+      };
+    } else if (
+      (activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS') &&
+      distributionMode === 'SINGLE_BRANCH'
+    ) {
+      prefill = {
+        semester: String(effectiveSingleSemester),
+        courseName: effectiveSingleCourse,
+        classCode: effectiveSingleBranch,
+      };
+    }
     const blankRow = createEmptyStagingRow(activeKind, prefill);
     setRowsForActiveKind((prev) => [blankRow, ...prev]);
   };
@@ -404,25 +429,22 @@ export default function AslabBulkInsertScreen() {
           message: `${res.insertedCount} laboratorium untuk mata kuliah ${selectedCourse} telah disimpan ke Cloud Firestore.`,
         });
       } else if (activeKind === 'STUDENTS') {
-        const hasCsvDistribution = acceptedRows.some(
-          (r) =>
-            Boolean(r.data.courseName?.trim()) && Boolean(r.data.classCode?.trim())
+        const missingBranchRows = acceptedRows.filter(
+          (r) => !r.data.courseName?.trim() || !r.data.classCode?.trim()
         );
-        if (
-          distributionMode === 'CSV_OR_LAB' &&
-          !selectedLabIdForStudents &&
-          !hasCsvDistribution
-        ) {
+        if (distributionMode === 'CSV_BRANCH' && missingBranchRows.length > 0) {
           throw new Error(
-            'Pilih laboratorium tujuan atau sertakan kolom courseName & classCode pada CSV.'
+            'Mode "Sesuai Kolom CSV" mewajibkan kolom Mata Kuliah (courseName) & Cabang Kelas (classCode) terisi, atau ganti ke mode "Sebar Merata" / "1 Cabang Kelas Target".'
           );
         }
         const defaultSemester =
-          effectiveSemesterFilter === 'ALL'
-            ? periodSemesters[0]
-            : effectiveSemesterFilter;
+          distributionMode === 'SINGLE_BRANCH'
+            ? effectiveSingleSemester
+            : effectiveSemesterFilter === 'ALL'
+              ? periodSemesters[0]
+              : effectiveSemesterFilter;
         const res = await insertStudentsToLab(
-          selectedLabIdForStudents || labs[0]?.id || '',
+          '',
           acceptedRows.map((r) => ({
             studentName: r.data.studentName,
             studentNim: r.data.studentNim,
@@ -430,17 +452,20 @@ export default function AslabBulkInsertScreen() {
             semester: r.data.semester,
             courseName: r.data.courseName,
             classCode: r.data.classCode,
-            labRoom: r.data.labRoom,
           })),
           currentUser.name,
           {
             autoDistributeTargets:
               distributionMode === 'AUTO_PERIOD' ? autoDistributeTargets : undefined,
+            forceAutoDistribute: distributionMode === 'AUTO_PERIOD',
             defaultSemester,
+            fallbackCourseName:
+              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleCourse : undefined,
+            fallbackClassCode:
+              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleBranch : undefined,
           }
         );
 
-        const targetLab = labs.find((l) => l.id === selectedLabIdForStudents);
         setRowsForActiveKind((prev) =>
           prev.filter((r) => r.decision !== 'ACCEPTED')
         );
@@ -448,34 +473,25 @@ export default function AslabBulkInsertScreen() {
           visible: true,
           type: 'success',
           title: 'Praktikan & Persebaran Tersimpan!',
-          message: `${res.addedCount} praktikan berhasil disimpan${
-            res.updatedClassesCount > 0
-              ? ` ke ${res.updatedClassesCount} cabang kelas`
-              : targetLab
-                ? ` ke ${targetLab.name}`
-                : ''
-          }${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
+          message: `${res.addedCount} praktikan berhasil didistribusikan ke ${res.updatedClassesCount} cabang kelas${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
         });
       } else if (activeKind === 'ASSISTANTS') {
-        const hasCsvDistribution = acceptedRows.some(
-          (r) =>
-            Boolean(r.data.courseName?.trim()) && Boolean(r.data.classCode?.trim())
+        const missingBranchRows = acceptedRows.filter(
+          (r) => !r.data.courseName?.trim() || !r.data.classCode?.trim()
         );
-        if (
-          distributionMode === 'CSV_OR_LAB' &&
-          !selectedLabIdForAssistants &&
-          !hasCsvDistribution
-        ) {
+        if (distributionMode === 'CSV_BRANCH' && missingBranchRows.length > 0) {
           throw new Error(
-            'Pilih laboratorium tujuan atau sertakan kolom courseName & classCode pada CSV.'
+            'Mode "Sesuai Kolom CSV" mewajibkan kolom Mata Kuliah (courseName) & Cabang Kelas (classCode) terisi, atau ganti ke mode "Sebar Merata" / "1 Cabang Kelas Target".'
           );
         }
         const defaultSemester =
-          effectiveSemesterFilter === 'ALL'
-            ? periodSemesters[0]
-            : effectiveSemesterFilter;
+          distributionMode === 'SINGLE_BRANCH'
+            ? effectiveSingleSemester
+            : effectiveSemesterFilter === 'ALL'
+              ? periodSemesters[0]
+              : effectiveSemesterFilter;
         const res = await insertAssistantsToLab(
-          selectedLabIdForAssistants || labs[0]?.id || '',
+          '',
           acceptedRows.map((r) => ({
             assistantName: r.data.assistantName,
             assistantCode: r.data.assistantCode,
@@ -483,17 +499,20 @@ export default function AslabBulkInsertScreen() {
             semester: r.data.semester,
             courseName: r.data.courseName,
             classCode: r.data.classCode,
-            labRoom: r.data.labRoom,
           })),
           currentUser.name,
           {
             autoDistributeTargets:
               distributionMode === 'AUTO_PERIOD' ? autoDistributeTargets : undefined,
+            forceAutoDistribute: distributionMode === 'AUTO_PERIOD',
             defaultSemester,
+            fallbackCourseName:
+              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleCourse : undefined,
+            fallbackClassCode:
+              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleBranch : undefined,
           }
         );
 
-        const targetLab = labs.find((l) => l.id === selectedLabIdForAssistants);
         setRowsForActiveKind((prev) =>
           prev.filter((r) => r.decision !== 'ACCEPTED')
         );
@@ -501,13 +520,7 @@ export default function AslabBulkInsertScreen() {
           visible: true,
           type: 'success',
           title: 'Asprak & Persebaran Tersimpan!',
-          message: `${res.addedCount} asprak berhasil disimpan${
-            res.updatedClassesCount > 0
-              ? ` ke ${res.updatedClassesCount} cabang kelas`
-              : targetLab
-                ? ` ke ${targetLab.name}`
-                : ''
-          }${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
+          message: `${res.addedCount} asprak berhasil didistribusikan ke ${res.updatedClassesCount} cabang kelas${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
         });
       } else {
         const res = await insertAslabsBatch(
@@ -631,12 +644,109 @@ export default function AslabBulkInsertScreen() {
               })}
             </ScrollView>
           </View>
-        ) : (
+        ) : activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS' ? (
           <View style={styles.selectorGroup}>
-            {(activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS') && (
+            <AppText variant="caption" weight="bold" color={Colors.textMuted}>
+              MODE PERSEBARAN PER CABANG KELAS
+            </AppText>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsScroll}
+            >
+              <Pressable
+                onPress={() => setDistributionMode('CSV_BRANCH')}
+                style={[
+                  styles.chip,
+                  distributionMode === 'CSV_BRANCH' && styles.chipSelected,
+                ]}
+              >
+                <AppText
+                  variant="caption"
+                  weight={distributionMode === 'CSV_BRANCH' ? 'bold' : 'medium'}
+                  color={
+                    distributionMode === 'CSV_BRANCH'
+                      ? Colors.textWhite
+                      : Colors.text
+                  }
+                >
+                  Sesuai Kolom CSV
+                </AppText>
+                <AppText
+                  variant="caption"
+                  color={
+                    distributionMode === 'CSV_BRANCH'
+                      ? Colors.textWhiteMuted
+                      : Colors.textMuted
+                  }
+                >
+                  Pakai courseName & classCode per baris
+                </AppText>
+              </Pressable>
+              <Pressable
+                onPress={() => setDistributionMode('AUTO_PERIOD')}
+                style={[
+                  styles.chip,
+                  distributionMode === 'AUTO_PERIOD' && styles.chipSelected,
+                ]}
+              >
+                <AppText
+                  variant="caption"
+                  weight={distributionMode === 'AUTO_PERIOD' ? 'bold' : 'medium'}
+                  color={
+                    distributionMode === 'AUTO_PERIOD'
+                      ? Colors.textWhite
+                      : Colors.text
+                  }
+                >
+                  Sebar Merata per Cabang ({effectivePeriod})
+                </AppText>
+                <AppText
+                  variant="caption"
+                  color={
+                    distributionMode === 'AUTO_PERIOD'
+                      ? Colors.textWhiteMuted
+                      : Colors.textMuted
+                  }
+                >
+                  Bagi rata ke {autoDistributeTargets.length} cabang kelas
+                </AppText>
+              </Pressable>
+              <Pressable
+                onPress={() => setDistributionMode('SINGLE_BRANCH')}
+                style={[
+                  styles.chip,
+                  distributionMode === 'SINGLE_BRANCH' && styles.chipSelected,
+                ]}
+              >
+                <AppText
+                  variant="caption"
+                  weight={distributionMode === 'SINGLE_BRANCH' ? 'bold' : 'medium'}
+                  color={
+                    distributionMode === 'SINGLE_BRANCH'
+                      ? Colors.textWhite
+                      : Colors.text
+                  }
+                >
+                  1 Cabang Kelas Target
+                </AppText>
+                <AppText
+                  variant="caption"
+                  color={
+                    distributionMode === 'SINGLE_BRANCH'
+                      ? Colors.textWhiteMuted
+                      : Colors.textMuted
+                  }
+                >
+                  {effectiveSingleCourse} ({effectiveSingleBranch})
+                </AppText>
+              </Pressable>
+            </ScrollView>
+
+            {distributionMode === 'AUTO_PERIOD' ? (
               <View style={styles.selectorGroup}>
                 <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-                  MODE PERSEBARAN KELAS & MATA KULIAH
+                  CAKUPAN SEMESTER PERSEBARAN ({effectivePeriod})
                 </AppText>
                 <ScrollView
                   horizontal
@@ -644,122 +754,138 @@ export default function AslabBulkInsertScreen() {
                   contentContainerStyle={styles.chipsScroll}
                 >
                   <Pressable
-                    onPress={() => setDistributionMode('CSV_OR_LAB')}
+                    onPress={() => setTargetSemesterFilter('ALL')}
                     style={[
                       styles.chip,
-                      distributionMode === 'CSV_OR_LAB' && styles.chipSelected,
+                      effectiveSemesterFilter === 'ALL' && styles.chipSelected,
                     ]}
                   >
                     <AppText
                       variant="caption"
-                      weight={distributionMode === 'CSV_OR_LAB' ? 'bold' : 'medium'}
+                      weight={effectiveSemesterFilter === 'ALL' ? 'bold' : 'medium'}
                       color={
-                        distributionMode === 'CSV_OR_LAB'
+                        effectiveSemesterFilter === 'ALL'
                           ? Colors.textWhite
                           : Colors.text
                       }
                     >
-                      Sesuai Kolom CSV / Lab Target
-                    </AppText>
-                    <AppText
-                      variant="caption"
-                      color={
-                        distributionMode === 'CSV_OR_LAB'
-                          ? Colors.textWhiteMuted
-                          : Colors.textMuted
-                      }
-                    >
-                      Pakai courseName & classCode di CSV
+                      Semua ({periodSemesters.join(', ')})
                     </AppText>
                   </Pressable>
-                  <Pressable
-                    onPress={() => setDistributionMode('AUTO_PERIOD')}
-                    style={[
-                      styles.chip,
-                      distributionMode === 'AUTO_PERIOD' && styles.chipSelected,
-                    ]}
-                  >
-                    <AppText
-                      variant="caption"
-                      weight={distributionMode === 'AUTO_PERIOD' ? 'bold' : 'medium'}
-                      color={
-                        distributionMode === 'AUTO_PERIOD'
-                          ? Colors.textWhite
-                          : Colors.text
-                      }
-                    >
-                      Sebar Merata ke Cabang ({effectivePeriod})
-                    </AppText>
-                    <AppText
-                      variant="caption"
-                      color={
-                        distributionMode === 'AUTO_PERIOD'
-                          ? Colors.textWhiteMuted
-                          : Colors.textMuted
-                      }
-                    >
-                      Bagi rata ke {autoDistributeTargets.length} cabang kelas
-                    </AppText>
-                  </Pressable>
-                </ScrollView>
-
-                {distributionMode === 'AUTO_PERIOD' ? (
-                  <View style={styles.selectorGroup}>
-                    <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-                      CAKUPAN SEMESTER PERSEBARAN ({effectivePeriod})
-                    </AppText>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.chipsScroll}
-                    >
+                  {periodSemesters.map((sem) => {
+                    const selected = effectiveSemesterFilter === sem;
+                    return (
                       <Pressable
-                        onPress={() => setTargetSemesterFilter('ALL')}
-                        style={[
-                          styles.chip,
-                          effectiveSemesterFilter === 'ALL' && styles.chipSelected,
-                        ]}
+                        key={sem}
+                        onPress={() => setTargetSemesterFilter(sem)}
+                        style={[styles.chip, selected && styles.chipSelected]}
                       >
                         <AppText
                           variant="caption"
-                          weight={effectiveSemesterFilter === 'ALL' ? 'bold' : 'medium'}
-                          color={
-                            effectiveSemesterFilter === 'ALL'
-                              ? Colors.textWhite
-                              : Colors.text
-                          }
+                          weight={selected ? 'bold' : 'medium'}
+                          color={selected ? Colors.textWhite : Colors.text}
                         >
-                          Semua ({periodSemesters.join(', ')})
+                          Semester {sem}
                         </AppText>
                       </Pressable>
-                      {periodSemesters.map((sem) => {
-                        const selected = effectiveSemesterFilter === sem;
-                        return (
-                          <Pressable
-                            key={sem}
-                            onPress={() => setTargetSemesterFilter(sem)}
-                            style={[styles.chip, selected && styles.chipSelected]}
-                          >
-                            <AppText
-                              variant="caption"
-                              weight={selected ? 'bold' : 'medium'}
-                              color={selected ? Colors.textWhite : Colors.text}
-                            >
-                              Semester {sem}
-                            </AppText>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-                  </View>
-                ) : null}
+                    );
+                  })}
+                </ScrollView>
               </View>
-            )}
+            ) : null}
 
+            {distributionMode === 'SINGLE_BRANCH' ? (
+              <View style={styles.selectorGroup}>
+                <AppText variant="caption" weight="bold" color={Colors.textMuted}>
+                  1. PILIH SEMESTER ({effectivePeriod})
+                </AppText>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.chipsScroll}
+                >
+                  {periodSemesters.map((sem) => {
+                    const selected = effectiveSingleSemester === sem;
+                    return (
+                      <Pressable
+                        key={sem}
+                        onPress={() => setSingleTargetSemester(sem)}
+                        style={[styles.chip, selected && styles.chipSelected]}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight={selected ? 'bold' : 'medium'}
+                          color={selected ? Colors.textWhite : Colors.text}
+                        >
+                          Semester {sem}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+
+                <AppText variant="caption" weight="bold" color={Colors.textMuted}>
+                  2. PILIH MATA KULIAH
+                </AppText>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.chipsScroll}
+                >
+                  {singleSemesterCourses.map((course) => {
+                    const selected = effectiveSingleCourse === course;
+                    return (
+                      <Pressable
+                        key={course}
+                        onPress={() => setSingleTargetCourse(course)}
+                        style={[styles.chip, selected && styles.chipSelected]}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight={selected ? 'bold' : 'medium'}
+                          color={selected ? Colors.textWhite : Colors.text}
+                        >
+                          {course}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+
+                <AppText variant="caption" weight="bold" color={Colors.textMuted}>
+                  3. PILIH CABANG KELAS
+                </AppText>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.chipsScroll}
+                >
+                  {singleSemesterBranches.map((branch) => {
+                    const selected = effectiveSingleBranch === branch;
+                    return (
+                      <Pressable
+                        key={branch}
+                        onPress={() => setSingleTargetBranch(branch)}
+                        style={[styles.chip, selected && styles.chipSelected]}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight={selected ? 'bold' : 'medium'}
+                          color={selected ? Colors.textWhite : Colors.text}
+                        >
+                          {branch}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.selectorGroup}>
             <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-              {activeKind === 'ASLABS'
-                ? 'LABORATORIUM UTAMA FALLBACK (BILA KOLOM managedLab KOSONG)'
-                : 'LABORATORIUM TARGET / FALLBACK *'}
+              LABORATORIUM UTAMA FALLBACK (BILA KOLOM managedLab KOSONG)
             </AppText>
             <ScrollView
               horizontal
@@ -767,25 +893,11 @@ export default function AslabBulkInsertScreen() {
               contentContainerStyle={styles.chipsScroll}
             >
               {labs.map((lab) => {
-                const currentTargetId =
-                  activeKind === 'STUDENTS'
-                    ? selectedLabIdForStudents
-                    : activeKind === 'ASSISTANTS'
-                      ? selectedLabIdForAssistants
-                      : selectedLabIdForAslabs;
-                const selected = lab.id === currentTargetId;
+                const selected = lab.id === selectedLabIdForAslabs;
                 return (
                   <Pressable
                     key={lab.id}
-                    onPress={() => {
-                      if (activeKind === 'STUDENTS') {
-                        setSelectedLabIdForStudents(lab.id);
-                      } else if (activeKind === 'ASSISTANTS') {
-                        setSelectedLabIdForAssistants(lab.id);
-                      } else {
-                        setSelectedLabIdForAslabs(lab.id);
-                      }
-                    }}
+                    onPress={() => setSelectedLabIdForAslabs(lab.id)}
                     style={[styles.chip, selected && styles.chipSelected]}
                   >
                     <AppText

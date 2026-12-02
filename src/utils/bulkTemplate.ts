@@ -84,12 +84,6 @@ const STUDENTS_FIELDS: BulkFieldMeta[] = [
     placeholder: 'Contoh: A1, B2',
     optional: true,
   },
-  {
-    key: 'labRoom',
-    label: 'Ruang Lab (Opsional)',
-    placeholder: 'Contoh: Lab D',
-    optional: true,
-  },
 ];
 
 const ASSISTANTS_FIELDS: BulkFieldMeta[] = [
@@ -118,12 +112,6 @@ const ASSISTANTS_FIELDS: BulkFieldMeta[] = [
     key: 'classCode',
     label: 'Cabang Kelas (Opsional)',
     placeholder: 'Contoh: B1',
-    optional: true,
-  },
-  {
-    key: 'labRoom',
-    label: 'Ruang Lab (Opsional)',
-    placeholder: 'Contoh: Lab B',
     optional: true,
   },
 ];
@@ -207,8 +195,8 @@ export function generateBulkCsvTemplate(
       if (includeDistributionCols) {
         return [
           headerLine,
-          'Rina Wijaya,24060124140199,rina@student.ac.id,1,Dasar Pemrograman,A1,Lab C',
-          'Budi Santoso,24060124140200,budi@student.ac.id,3,Basis Data,B2,Lab D',
+          'Rina Wijaya,24060124140199,rina@student.ac.id,1,Dasar Pemrograman,A1',
+          'Budi Santoso,24060124140200,budi@student.ac.id,3,Basis Data,B2',
         ].join('\n');
       }
       return [
@@ -220,8 +208,8 @@ export function generateBulkCsvTemplate(
       if (includeDistributionCols) {
         return [
           headerLine,
-          'Dimas Pratama,AST-04,dimas@praktikum.ac.id,1,Dasar Pemrograman,A1,Lab C',
-          'Nadia Putri,AST-05,nadia@praktikum.ac.id,3,Basis Data,B2,Lab D',
+          'Dimas Pratama,AST-04,dimas@praktikum.ac.id,1,Dasar Pemrograman,A1',
+          'Nadia Putri,AST-05,nadia@praktikum.ac.id,3,Basis Data,B2',
         ].join('\n');
       }
       return [

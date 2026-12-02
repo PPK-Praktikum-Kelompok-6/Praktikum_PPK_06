@@ -487,7 +487,10 @@ export interface DistributionBranchTarget {
 
 export interface BulkMemberInsertOptions {
   autoDistributeTargets?: DistributionBranchTarget[];
+  forceAutoDistribute?: boolean;
   defaultSemester?: number;
+  fallbackCourseName?: string;
+  fallbackClassCode?: string;
 }
 
 function buildDeterministicClassCodes(
@@ -617,8 +620,19 @@ export async function insertStudentsToLab(
   updatedClassesCount: number;
   studentIds: string[];
 }> {
-  if (!labId && (!options?.autoDistributeTargets || options.autoDistributeTargets.length === 0)) {
-    throw new Error('Laboratorium atau kelas tujuan wajib dipilih.');
+  const hasRowBranch = rows.some(
+    (r) => Boolean(r.courseName?.trim()) && Boolean(r.classCode?.trim())
+  );
+  const hasFallbackBranch =
+    Boolean(options?.fallbackCourseName?.trim()) &&
+    Boolean(options?.fallbackClassCode?.trim());
+  if (
+    !labId &&
+    !hasRowBranch &&
+    !hasFallbackBranch &&
+    (!options?.autoDistributeTargets || options.autoDistributeTargets.length === 0)
+  ) {
+    throw new Error('Cabang kelas atau distribusi tujuan wajib dipilih.');
   }
 
   const [{ byEmail, byIdentifier }, classIndex] = await Promise.all([
@@ -680,24 +694,44 @@ export async function insertStudentsToLab(
 
     const fallbackDist =
       distTargets.length > 0 ? distTargets[index % distTargets.length] : undefined;
-    const rawCourse = row.courseName?.trim() || fallbackDist?.courseName || '';
+    const rawCourse =
+      options?.forceAutoDistribute && fallbackDist
+        ? fallbackDist.courseName
+        : row.courseName?.trim() ||
+          fallbackDist?.courseName ||
+          options?.fallbackCourseName?.trim() ||
+          '';
     const normCourse = rawCourse ? normalizeCourseName(rawCourse) : '';
-    const branchCode = (row.classCode?.trim() || fallbackDist?.classCode || '').toUpperCase();
+    const branchCode = (
+      options?.forceAutoDistribute && fallbackDist
+        ? fallbackDist.classCode
+        : row.classCode?.trim() ||
+          fallbackDist?.classCode ||
+          options?.fallbackClassCode?.trim() ||
+          ''
+    ).toUpperCase();
 
     const parsedSemester = Number(row.semester);
     const resolvedSemester =
-      Number.isInteger(parsedSemester) && parsedSemester >= 1 && parsedSemester <= 6
-        ? parsedSemester
-        : fallbackDist?.semester ||
-          (normCourse ? getCourseSemester(normCourse) || undefined : undefined) ||
-          options?.defaultSemester;
+      options?.forceAutoDistribute && fallbackDist
+        ? fallbackDist.semester
+        : Number.isInteger(parsedSemester) &&
+            parsedSemester >= 1 &&
+            parsedSemester <= 6
+          ? parsedSemester
+          : fallbackDist?.semester ||
+            (normCourse ? getCourseSemester(normCourse) || undefined : undefined) ||
+            options?.defaultSemester;
 
+    const hasExplicitLabRef = Boolean(labId || row.labRoom?.trim() || fallbackDist?.labId);
     const targetLab = resolveLabForRow(
       fallbackDist?.labId || labId,
       row.labRoom || fallbackDist?.labRoom,
       normCourse
     );
-    const effectiveLabId = targetLab?.id || fallbackDist?.labId || labId;
+    const effectiveLabId = hasExplicitLabRef
+      ? targetLab?.id || fallbackDist?.labId || labId
+      : '';
 
     const existingUser = userAgg.get(uid) || {
       uid,
@@ -866,8 +900,19 @@ export async function insertAssistantsToLab(
   updatedClassesCount: number;
   assistantIds: string[];
 }> {
-  if (!labId && (!options?.autoDistributeTargets || options.autoDistributeTargets.length === 0)) {
-    throw new Error('Laboratorium atau kelas tujuan wajib dipilih.');
+  const hasRowBranch = rows.some(
+    (r) => Boolean(r.courseName?.trim()) && Boolean(r.classCode?.trim())
+  );
+  const hasFallbackBranch =
+    Boolean(options?.fallbackCourseName?.trim()) &&
+    Boolean(options?.fallbackClassCode?.trim());
+  if (
+    !labId &&
+    !hasRowBranch &&
+    !hasFallbackBranch &&
+    (!options?.autoDistributeTargets || options.autoDistributeTargets.length === 0)
+  ) {
+    throw new Error('Cabang kelas atau distribusi tujuan wajib dipilih.');
   }
 
   const [{ byEmail, byIdentifier }, classIndex] = await Promise.all([
@@ -929,24 +974,44 @@ export async function insertAssistantsToLab(
 
     const fallbackDist =
       distTargets.length > 0 ? distTargets[index % distTargets.length] : undefined;
-    const rawCourse = row.courseName?.trim() || fallbackDist?.courseName || '';
+    const rawCourse =
+      options?.forceAutoDistribute && fallbackDist
+        ? fallbackDist.courseName
+        : row.courseName?.trim() ||
+          fallbackDist?.courseName ||
+          options?.fallbackCourseName?.trim() ||
+          '';
     const normCourse = rawCourse ? normalizeCourseName(rawCourse) : '';
-    const branchCode = (row.classCode?.trim() || fallbackDist?.classCode || '').toUpperCase();
+    const branchCode = (
+      options?.forceAutoDistribute && fallbackDist
+        ? fallbackDist.classCode
+        : row.classCode?.trim() ||
+          fallbackDist?.classCode ||
+          options?.fallbackClassCode?.trim() ||
+          ''
+    ).toUpperCase();
 
     const parsedSemester = Number(row.semester);
     const resolvedSemester =
-      Number.isInteger(parsedSemester) && parsedSemester >= 1 && parsedSemester <= 6
-        ? parsedSemester
-        : fallbackDist?.semester ||
-          (normCourse ? getCourseSemester(normCourse) || undefined : undefined) ||
-          options?.defaultSemester;
+      options?.forceAutoDistribute && fallbackDist
+        ? fallbackDist.semester
+        : Number.isInteger(parsedSemester) &&
+            parsedSemester >= 1 &&
+            parsedSemester <= 6
+          ? parsedSemester
+          : fallbackDist?.semester ||
+            (normCourse ? getCourseSemester(normCourse) || undefined : undefined) ||
+            options?.defaultSemester;
 
+    const hasExplicitLabRef = Boolean(labId || row.labRoom?.trim() || fallbackDist?.labId);
     const targetLab = resolveLabForRow(
       fallbackDist?.labId || labId,
       row.labRoom || fallbackDist?.labRoom,
       normCourse
     );
-    const effectiveLabId = targetLab?.id || fallbackDist?.labId || labId;
+    const effectiveLabId = hasExplicitLabRef
+      ? targetLab?.id || fallbackDist?.labId || labId
+      : '';
 
     const existingUser = userAgg.get(uid) || {
       uid,
