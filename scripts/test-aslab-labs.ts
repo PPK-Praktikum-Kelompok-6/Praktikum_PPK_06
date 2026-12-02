@@ -101,4 +101,40 @@ assertEqual(blankRow.data.name, 'Lab Baru', 'prefill name');
 assertEqual(blankRow.missingFields.length, 6, '6 remaining required fields');
 console.log('[TEST 5] ASSISTANTS CSV & single blank staging row PASS');
 
+// 6. Persebaran STUDENTS (semester, courseName, classCode, labRoom) & template ASLABS
+const distributedStudentCsv = generateBulkCsvTemplate('STUDENTS', true);
+const parsedDistributedStudents = parseBulkCsv('STUDENTS', distributedStudentCsv);
+assertEqual(
+  parsedDistributedStudents.length,
+  2,
+  'parsedDistributedStudents.length'
+);
+assertEqual(
+  parsedDistributedStudents[0].data.courseName,
+  'Dasar Pemrograman',
+  'distributed student courseName'
+);
+assertEqual(
+  parsedDistributedStudents[0].data.classCode,
+  'A1',
+  'distributed student classCode'
+);
+assertEqual(
+  parsedDistributedStudents[0].data.semester,
+  '1',
+  'distributed student semester'
+);
+
+assertEqual(
+  getBulkTemplateFilename('ASLABS'),
+  'template_bulk_aslab.csv',
+  'ASLABS template filename'
+);
+const aslabCsv = generateBulkCsvTemplate('ASLABS', true);
+const parsedAslabs = parseBulkCsv('ASLABS', aslabCsv);
+assertEqual(parsedAslabs.length, 2, 'parsedAslabs.length');
+assertEqual(parsedAslabs[0].data.aslabCode, 'ASL-02', 'aslabCode');
+assertEqual(parsedAslabs[0].missingFields.length, 0, 'aslab row valid');
+console.log('[TEST 6] Distribution CSV & ASLABS bulk template PASS');
+
 console.log('\n=== ALL SPRINT 4 ASLAB BULK & STAGING TESTS PASSED ===');

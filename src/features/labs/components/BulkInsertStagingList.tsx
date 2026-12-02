@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
@@ -27,6 +27,8 @@ export interface BulkInsertStagingListProps {
   onSaveAccepted: () => void;
 }
 
+const PAGE_SIZE = 20;
+
 export function BulkInsertStagingList({
   kind,
   rows,
@@ -39,7 +41,13 @@ export function BulkInsertStagingList({
   onRemoveRow,
   onSaveAccepted,
 }: BulkInsertStagingListProps) {
+  const [page, setPage] = useState(1);
   const fieldsMeta = getBulkFieldsMeta(kind);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const visibleRows = rows.slice(startIndex, startIndex + PAGE_SIZE);
 
   const acceptedValidCount = rows.filter(
     (r) => r.decision === 'ACCEPTED' && r.missingFields.length === 0
@@ -96,6 +104,39 @@ export function BulkInsertStagingList({
         </View>
       </Card>
 
+      {/* Kontrol Halaman untuk Data Besar (misal 100 - 1.360 baris) */}
+      {totalPages > 1 ? (
+        <View style={styles.paginationBar}>
+          <Pressable
+            disabled={safePage <= 1}
+            onPress={() => setPage(Math.max(1, safePage - 1))}
+            style={[styles.pageBtn, safePage <= 1 && styles.pageBtnDisabled]}
+          >
+            <Icon name="chevron-back" size={14} color={Colors.text} />
+            <AppText variant="caption" weight="semibold">
+              Prev
+            </AppText>
+          </Pressable>
+          <AppText variant="caption" weight="bold" color={Colors.textSecondary}>
+            Halaman {safePage} / {totalPages} ({startIndex + 1}–
+            {Math.min(startIndex + PAGE_SIZE, rows.length)} dari {rows.length})
+          </AppText>
+          <Pressable
+            disabled={safePage >= totalPages}
+            onPress={() => setPage(Math.min(totalPages, safePage + 1))}
+            style={[
+              styles.pageBtn,
+              safePage >= totalPages && styles.pageBtnDisabled,
+            ]}
+          >
+            <AppText variant="caption" weight="semibold">
+              Next
+            </AppText>
+            <Icon name="chevron-forward" size={14} color={Colors.text} />
+          </Pressable>
+        </View>
+      ) : null}
+
       {/* Interactive Staging ScrollView */}
       <ScrollView
         nestedScrollEnabled
@@ -103,7 +144,8 @@ export function BulkInsertStagingList({
         contentContainerStyle={styles.scrollListContent}
         keyboardShouldPersistTaps="handled"
       >
-        {rows.map((row, idx) => {
+        {visibleRows.map((row, idx) => {
+          const globalRowNum = startIndex + idx + 1;
           const hasMissing = row.missingFields.length > 0;
           const isAccepted = row.decision === 'ACCEPTED';
           const isDenied = row.decision === 'DENIED';
@@ -135,7 +177,7 @@ export function BulkInsertStagingList({
               <View style={styles.rowHeader}>
                 <View style={styles.rowTitleWrap}>
                   <AppText variant="bodySm" weight="bold">
-                    Baris #{idx + 1}
+                    Baris #{globalRowNum}
                   </AppText>
                   <Badge label={statusLabel} variant={statusVariant} size="sm" />
                   {hasMissing ? (
@@ -151,7 +193,7 @@ export function BulkInsertStagingList({
                   onPress={() => onRemoveRow(row.rowId)}
                   hitSlop={6}
                   accessibilityRole="button"
-                  accessibilityLabel={`Hapus baris ${idx + 1}`}
+                  accessibilityLabel={`Hapus baris ${globalRowNum}`}
                 >
                   <Icon name="trash-outline" size={18} color={Colors.textMuted} />
                 </Pressable>
@@ -328,6 +370,32 @@ const styles = StyleSheet.create({
   },
   scrollList: {
     maxHeight: 460,
+  },
+  paginationBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.xs,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs + 2,
+  },
+  pageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  pageBtnDisabled: {
+    opacity: 0.45,
   },
   scrollListContent: {
     gap: Spacing.sm,

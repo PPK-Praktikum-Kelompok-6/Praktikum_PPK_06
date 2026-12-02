@@ -1,0 +1,137 @@
+assistantName,assistantCode,email,semester,courseName,classCode,labRoom
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,1,Dasar Pemrograman,A1,Lab A
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,1,Dasar Pemrograman,A2,Lab A
+Herman Wijaya,AST-03,herman@praktikum.ac.id,1,Dasar Pemrograman,B1,Lab A
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,1,Dasar Pemrograman,B2,Lab A
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,1,Dasar Pemrograman,C1,Lab A
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,1,Dasar Pemrograman,C2,Lab A
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,1,Dasar Pemrograman,D1,Lab A
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,1,Dasar Pemrograman,D2,Lab A
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,1,Dasar Sistem,A1,Lab B
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,1,Dasar Sistem,A2,Lab B
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,1,Dasar Sistem,B1,Lab B
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,1,Dasar Sistem,B2,Lab B
+Herman Wijaya,AST-03,herman@praktikum.ac.id,1,Dasar Sistem,C1,Lab B
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,1,Dasar Sistem,C2,Lab B
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,1,Dasar Sistem,D1,Lab B
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,1,Dasar Sistem,D2,Lab B
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Herman Wijaya,AST-03,herman@praktikum.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,3,Sistem Operasi,A1,Lab C
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,3,Sistem Operasi,A2,Lab C
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,3,Sistem Operasi,B1,Lab C
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,3,Sistem Operasi,B2,Lab C
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,3,Sistem Operasi,C1,Lab C
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,3,Sistem Operasi,C2,Lab C
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,3,Sistem Operasi,D1,Lab C
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,3,Sistem Operasi,D2,Lab C
+Herman Wijaya,AST-03,herman@praktikum.ac.id,3,Sistem Operasi,E1,Lab C
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,3,Sistem Operasi,E2,Lab C
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,3,Struktur Data,A1,Lab B
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,3,Struktur Data,A2,Lab B
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,3,Struktur Data,B1,Lab B
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,3,Struktur Data,B2,Lab B
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,3,Struktur Data,C1,Lab B
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,3,Struktur Data,C2,Lab B
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,3,Struktur Data,D1,Lab B
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,3,Struktur Data,D2,Lab B
+Herman Wijaya,AST-03,herman@praktikum.ac.id,3,Struktur Data,E1,Lab B
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,3,Struktur Data,E2,Lab B
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,3,Basis Data,A1,Lab D
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,3,Basis Data,A2,Lab D
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,3,Basis Data,B1,Lab D
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,3,Basis Data,B2,Lab D
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,3,Basis Data,C1,Lab D
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,3,Basis Data,C2,Lab D
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,3,Basis Data,D1,Lab D
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,3,Basis Data,D2,Lab D
+Herman Wijaya,AST-03,herman@praktikum.ac.id,3,Basis Data,E1,Lab D
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,3,Basis Data,E2,Lab D
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,4,Manajemen Basis Data,A1,Lab D
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,4,Manajemen Basis Data,A2,Lab D
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,4,Manajemen Basis Data,B1,Lab D
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,4,Manajemen Basis Data,B2,Lab D
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,4,Manajemen Basis Data,C1,Lab D
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,4,Manajemen Basis Data,C2,Lab D
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,4,Manajemen Basis Data,D1,Lab D
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,4,Manajemen Basis Data,D2,Lab D
+Herman Wijaya,AST-03,herman@praktikum.ac.id,4,Manajemen Basis Data,E1,Lab D
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,4,Manajemen Basis Data,E2,Lab D
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Herman Wijaya,AST-03,herman@praktikum.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Herman Wijaya,AST-03,herman@praktikum.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Herman Wijaya,AST-03,herman@praktikum.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,4,Jaringan Komputer,A1,Lab D
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,4,Jaringan Komputer,A2,Lab D
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,4,Jaringan Komputer,B1,Lab D
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,4,Jaringan Komputer,B2,Lab D
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,4,Jaringan Komputer,C1,Lab D
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,4,Jaringan Komputer,C2,Lab D
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,4,Jaringan Komputer,D1,Lab D
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,4,Jaringan Komputer,D2,Lab D
+Herman Wijaya,AST-03,herman@praktikum.ac.id,4,Jaringan Komputer,E1,Lab D
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,4,Jaringan Komputer,E2,Lab D
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,5,Pembelajaran Mesin,A1,Lab A
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,5,Pembelajaran Mesin,A2,Lab A
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,5,Pembelajaran Mesin,B1,Lab A
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,5,Pembelajaran Mesin,B2,Lab A
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,5,Pembelajaran Mesin,C1,Lab A
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,5,Pembelajaran Mesin,C2,Lab A
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,5,Pembelajaran Mesin,D1,Lab A
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,5,Pembelajaran Mesin,D2,Lab A
+Herman Wijaya,AST-03,herman@praktikum.ac.id,5,Pengembangan Platform Khusus,A1,Lab C
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,5,Pengembangan Platform Khusus,A2,Lab C
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,5,Pengembangan Platform Khusus,B1,Lab C
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,5,Pengembangan Platform Khusus,B2,Lab C
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,5,Pengembangan Platform Khusus,C1,Lab C
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,5,Pengembangan Platform Khusus,C2,Lab C
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,5,Pengembangan Platform Khusus,D1,Lab C
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,5,Pengembangan Platform Khusus,D2,Lab C
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Herman Wijaya,AST-03,herman@praktikum.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Daffa Maulana Hakim,AST-07,daffa.asprak@praktikum.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Salsabila Puspita,AST-08,salsa.asprak@praktikum.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Bagas Adi Nugroho,AST-09,bagas.asprak@praktikum.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Tiara Dewi Lestari,AST-10,tiara.asprak@praktikum.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Muhammad Zaidan Alfarizi,AST-01,zaidan@praktikum.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Crystiano Bayu Satya Alves,AST-02,bayu@praktikum.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Herman Wijaya,AST-03,herman@praktikum.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Nadia Kusuma Putri,AST-04,nadia.asprak@praktikum.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Rafi Pratama Putra,AST-05,rafi.asprak@praktikum.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Aisyah Rahmawati,AST-06,aisyah.asprak@praktikum.ac.id,6,Pemrograman Intermediate,D2,Lab A

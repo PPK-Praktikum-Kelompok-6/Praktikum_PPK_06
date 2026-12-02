@@ -1,4 +1,4 @@
-export type BulkInsertKind = 'LABS' | 'STUDENTS' | 'ASSISTANTS';
+export type BulkInsertKind = 'LABS' | 'STUDENTS' | 'ASSISTANTS' | 'ASLABS';
 export type BulkRowDecision = 'PENDING' | 'ACCEPTED' | 'DENIED';
 
 export interface BulkStagingRow<T extends Record<string, string> = Record<string, string>> {
@@ -13,6 +13,7 @@ export interface BulkFieldMeta {
   label: string;
   placeholder: string;
   keyboardType?: 'default' | 'numeric' | 'email-address';
+  optional?: boolean;
 }
 
 const LABS_FIELDS: BulkFieldMeta[] = [
@@ -64,6 +65,31 @@ const STUDENTS_FIELDS: BulkFieldMeta[] = [
     placeholder: 'rina@student.ac.id',
     keyboardType: 'email-address',
   },
+  {
+    key: 'semester',
+    label: 'Semester (Opsional)',
+    placeholder: '1..6',
+    keyboardType: 'numeric',
+    optional: true,
+  },
+  {
+    key: 'courseName',
+    label: 'Mata Kuliah (Opsional)',
+    placeholder: 'Contoh: Basis Data',
+    optional: true,
+  },
+  {
+    key: 'classCode',
+    label: 'Cabang Kelas (Opsional)',
+    placeholder: 'Contoh: A1, B2',
+    optional: true,
+  },
+  {
+    key: 'labRoom',
+    label: 'Ruang Lab (Opsional)',
+    placeholder: 'Contoh: Lab D',
+    optional: true,
+  },
 ];
 
 const ASSISTANTS_FIELDS: BulkFieldMeta[] = [
@@ -75,6 +101,54 @@ const ASSISTANTS_FIELDS: BulkFieldMeta[] = [
     placeholder: 'dimas@praktikum.ac.id',
     keyboardType: 'email-address',
   },
+  {
+    key: 'semester',
+    label: 'Semester (Opsional)',
+    placeholder: '1..6',
+    keyboardType: 'numeric',
+    optional: true,
+  },
+  {
+    key: 'courseName',
+    label: 'Mata Kuliah Diampu (Opsional)',
+    placeholder: 'Contoh: Struktur Data',
+    optional: true,
+  },
+  {
+    key: 'classCode',
+    label: 'Cabang Kelas (Opsional)',
+    placeholder: 'Contoh: B1',
+    optional: true,
+  },
+  {
+    key: 'labRoom',
+    label: 'Ruang Lab (Opsional)',
+    placeholder: 'Contoh: Lab B',
+    optional: true,
+  },
+];
+
+const ASLABS_FIELDS: BulkFieldMeta[] = [
+  { key: 'aslabName', label: 'Nama Aslab', placeholder: 'Contoh: Fajar Nugraha' },
+  { key: 'aslabCode', label: 'Kode Aslab', placeholder: 'Contoh: ASL-02' },
+  {
+    key: 'email',
+    label: 'Email',
+    placeholder: 'fajar.aslab@praktikum.ac.id',
+    keyboardType: 'email-address',
+  },
+  {
+    key: 'managedLab',
+    label: 'Lab Tanggung Jawab (Opsional)',
+    placeholder: 'Contoh: Lab D',
+    optional: true,
+  },
+  {
+    key: 'periodScope',
+    label: 'Cakupan Periode (Opsional)',
+    placeholder: 'GANJIL / GENAP / ALL',
+    optional: true,
+  },
 ];
 
 export function getBulkFieldsMeta(kind: BulkInsertKind): BulkFieldMeta[] {
@@ -85,10 +159,18 @@ export function getBulkFieldsMeta(kind: BulkInsertKind): BulkFieldMeta[] {
       return STUDENTS_FIELDS;
     case 'ASSISTANTS':
       return ASSISTANTS_FIELDS;
+    case 'ASLABS':
+      return ASLABS_FIELDS;
   }
 }
 
 export function getBulkHeaders(kind: BulkInsertKind): string[] {
+  return getBulkFieldsMeta(kind)
+    .filter((f) => !f.optional)
+    .map((f) => f.key);
+}
+
+export function getAllBulkHeaders(kind: BulkInsertKind): string[] {
   return getBulkFieldsMeta(kind).map((f) => f.key);
 }
 
@@ -100,11 +182,20 @@ export function getBulkTemplateFilename(kind: BulkInsertKind): string {
       return 'template_bulk_praktikan.csv';
     case 'ASSISTANTS':
       return 'template_bulk_asprak.csv';
+    case 'ASLABS':
+      return 'template_bulk_aslab.csv';
   }
 }
 
-export function generateBulkCsvTemplate(kind: BulkInsertKind): string {
-  const headerLine = getBulkHeaders(kind).join(',');
+export function generateBulkCsvTemplate(
+  kind: BulkInsertKind,
+  includeDistributionCols: boolean = false
+): string {
+  const headers = includeDistributionCols
+    ? getAllBulkHeaders(kind)
+    : getBulkHeaders(kind);
+  const headerLine = headers.join(',');
+
   switch (kind) {
     case 'LABS':
       return [
@@ -113,23 +204,43 @@ export function generateBulkCsvTemplate(kind: BulkInsertKind): string {
         'Lab E,Gedung E,-7.048320,110.440810,60,10,15000',
       ].join('\n');
     case 'STUDENTS':
+      if (includeDistributionCols) {
+        return [
+          headerLine,
+          'Rina Wijaya,24060124140199,rina@student.ac.id,1,Dasar Pemrograman,A1,Lab C',
+          'Budi Santoso,24060124140200,budi@student.ac.id,3,Basis Data,B2,Lab D',
+        ].join('\n');
+      }
       return [
         headerLine,
         'Rina Wijaya,24060124140199,rina@student.ac.id',
         'Budi Santoso,24060124140200,budi@student.ac.id',
       ].join('\n');
     case 'ASSISTANTS':
+      if (includeDistributionCols) {
+        return [
+          headerLine,
+          'Dimas Pratama,AST-04,dimas@praktikum.ac.id,1,Dasar Pemrograman,A1,Lab C',
+          'Nadia Putri,AST-05,nadia@praktikum.ac.id,3,Basis Data,B2,Lab D',
+        ].join('\n');
+      }
       return [
         headerLine,
         'Dimas Pratama,AST-04,dimas@praktikum.ac.id',
         'Nadia Putri,AST-05,nadia@praktikum.ac.id',
+      ].join('\n');
+    case 'ASLABS':
+      return [
+        getAllBulkHeaders('ASLABS').join(','),
+        'Fajar Nugraha,ASL-02,fajar.aslab@praktikum.ac.id,Lab D,GANJIL',
+        'Citra Lestari,ASL-03,citra.aslab@praktikum.ac.id,Lab C,GENAP',
       ].join('\n');
   }
 }
 
 /**
  * Memvalidasi kelengkapan & format field wajib pada satu baris staging.
- * Mengembalikan daftar key field yang kosong atau tidak valid.
+ * Field dengan `optional: true` hanya divalidasi formatnya jika terisi.
  */
 export function validateStagingRowData(
   kind: BulkInsertKind,
@@ -141,7 +252,9 @@ export function validateStagingRowData(
   for (const field of fields) {
     const raw = (data[field.key] ?? '').trim();
     if (!raw) {
-      missing.push(field.key);
+      if (!field.optional) {
+        missing.push(field.key);
+      }
       continue;
     }
 
@@ -163,6 +276,11 @@ export function validateStagingRowData(
     } else if (field.key === 'gracePeriodMinutes' || field.key === 'fineAmount') {
       const val = Number(raw);
       if (!Number.isFinite(val) || val < 0) {
+        missing.push(field.key);
+      }
+    } else if (field.key === 'semester') {
+      const val = Number(raw);
+      if (!Number.isInteger(val) || val < 1 || val > 6) {
         missing.push(field.key);
       }
     } else if (field.key === 'email') {
@@ -205,6 +323,7 @@ function splitCsvLine(line: string, delimiter: string): string[] {
 
 /**
  * Memparsing teks CSV menjadi daftar baris staging untuk direview dalam ScrollView.
+ * Mendukung header wajib saja maupun header lengkap dengan kolom persebaran kelas/semester.
  */
 export function parseBulkCsv(
   kind: BulkInsertKind,
@@ -218,8 +337,7 @@ export function parseBulkCsv(
 
   if (lines.length === 0) return [];
 
-  const expectedHeaders = getBulkHeaders(kind);
-  // Deteksi delimiter (koma atau titik koma dari Excel Indonesia)
+  const allHeaders = getAllBulkHeaders(kind);
   const firstLine = lines[0];
   const commaCount = (firstLine.match(/,/g) || []).length;
   const semiCount = (firstLine.match(/;/g) || []).length;
@@ -228,18 +346,19 @@ export function parseBulkCsv(
   const firstCells = splitCsvLine(firstLine, delimiter).map((h) =>
     h.toLowerCase().replace(/[^a-z0-9]/g, '')
   );
-  const expectedNormalized = expectedHeaders.map((h) => h.toLowerCase());
-  const hasHeaderRow = firstCells.some((cell) => expectedNormalized.includes(cell));
+  const allNormalized = allHeaders.map((h) => h.toLowerCase());
+  const hasHeaderRow = firstCells.some((cell) => allNormalized.includes(cell));
 
-  // Petakan indeks kolom bila header ada (mendukung urutan kolom fleksibel)
   const colIndexMap: Record<string, number> = {};
   if (hasHeaderRow) {
-    expectedHeaders.forEach((key, defaultIdx) => {
+    allHeaders.forEach((key) => {
       const foundIdx = firstCells.indexOf(key.toLowerCase());
-      colIndexMap[key] = foundIdx >= 0 ? foundIdx : defaultIdx;
+      if (foundIdx >= 0) {
+        colIndexMap[key] = foundIdx;
+      }
     });
   } else {
-    expectedHeaders.forEach((key, idx) => {
+    allHeaders.forEach((key, idx) => {
       colIndexMap[key] = idx;
     });
   }
@@ -250,7 +369,7 @@ export function parseBulkCsv(
   return dataLines.map((line, index) => {
     const cells = splitCsvLine(line, delimiter);
     const data: Record<string, string> = {};
-    expectedHeaders.forEach((key) => {
+    allHeaders.forEach((key) => {
       const idx = colIndexMap[key];
       data[key] = idx !== undefined && idx >= 0 ? (cells[idx] ?? '').trim() : '';
     });
@@ -273,7 +392,7 @@ export function createEmptyStagingRow(
   prefill?: Partial<Record<string, string>>
 ): BulkStagingRow<Record<string, string>> {
   const data: Record<string, string> = {};
-  getBulkHeaders(kind).forEach((key) => {
+  getAllBulkHeaders(kind).forEach((key) => {
     data[key] = prefill?.[key] ?? '';
   });
   const missingFields = validateStagingRowData(kind, data);

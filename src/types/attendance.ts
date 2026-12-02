@@ -14,7 +14,10 @@ export interface UserProfile {
   name: string;
   role: UserRole;
   identifier: string; // NIM, Kode Asisten, atau Kode Admin ("AST-01", "24060124130102", "ADM-01")
+  semester?: number;
   enrolledClasses?: string[];
+  managedLabIds?: string[];
+  managedLabs?: string[];
   approvalStatus?: ApprovalStatus;
   requestedClass?: string;
   email?: string;

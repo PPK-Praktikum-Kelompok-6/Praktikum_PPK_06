@@ -25,7 +25,10 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   identifier: string; // NIM, Kode Asisten, atau Kode Admin
+  semester?: number;
   enrolledClasses?: string[];
+  managedLabIds?: string[];
+  managedLabs?: string[];
   approvalStatus?: ApprovalStatus;
   requestedClass?: string;
   demoPassword?: string;

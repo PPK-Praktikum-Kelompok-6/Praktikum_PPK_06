@@ -1,0 +1,741 @@
+studentName,studentNim,email,semester,courseName,classCode,labRoom
+Desi Oktaviani,24060126140621,desi.oktaviani.621@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Chandra Pratama,24060126140622,chandra.pratama.622@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Nadia Safitri,24060126140623,nadia.safitri.623@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Fikri Safitri,24060126140624,fikri.safitri.624@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Fikri Lestari,24060126140625,fikri.lestari.625@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Febri Rahman,24060126140626,febri.rahman.626@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Lestari Susanto,24060126140627,lestari.susanto.627@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Cahya Sulistyo,24060126140628,cahya.sulistyo.628@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Nur Nasution,24060126140629,nur.nasution.629@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Bima Hakim,24060126140630,bima.hakim.630@students.undip.ac.id,2,Algoritma Pemrograman,A1,Lab D
+Irma Rahmawati,24060126140631,irma.rahmawati.631@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Tri Suryanto,24060126140632,tri.suryanto.632@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Fadilah Irawan,24060126140633,fadilah.irawan.633@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Novi Lestari,24060126140634,novi.lestari.634@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Hidayat Safitri,24060126140635,hidayat.safitri.635@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Sari Puspita,24060126140636,sari.puspita.636@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Fajar Oktaviani,24060126140637,fajar.oktaviani.637@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Rachmat Yulianto,24060126140638,rachmat.yulianto.638@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Muhammad Prabowo,24060126140639,muhammad.prabowo.639@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Dimas Putranto,24060126140640,dimas.putranto.640@students.undip.ac.id,2,Algoritma Pemrograman,A2,Lab D
+Gibran Putranto,24060126140641,gibran.putranto.641@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Bagus Harahap,24060126140642,bagus.harahap.642@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Sri Hakim,24060126140643,sri.hakim.643@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Widya Santoso,24060126140644,widya.santoso.644@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Kurnia Mulya,24060126140645,kurnia.mulya.645@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Reza Puspita,24060126140646,reza.puspita.646@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Daffa Mulya,24060126140647,daffa.mulya.647@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Febri Rahman,24060126140648,febri.rahman.648@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Budi Nugroho,24060126140649,budi.nugroho.649@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Tio Wulandari,24060126140650,tio.wulandari.650@students.undip.ac.id,2,Algoritma Pemrograman,B1,Lab D
+Bima Kurniawan,24060126140651,bima.kurniawan.651@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Ikhsan Purnama,24060126140652,ikhsan.purnama.652@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Anisa Hidayat,24060126140653,anisa.hidayat.653@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Mega Febrianto,24060126140654,mega.febrianto.654@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Tri Hartono,24060126140655,tri.hartono.655@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Danang Suherman,24060126140656,danang.suherman.656@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Andi Febrianto,24060126140657,andi.febrianto.657@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Dian Prabowo,24060126140658,dian.prabowo.658@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Dinda Pasaribu,24060126140659,dinda.pasaribu.659@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Sandi Pratama,24060126140660,sandi.pratama.660@students.undip.ac.id,2,Algoritma Pemrograman,B2,Lab D
+Dinda Saputra,24060126140661,dinda.saputra.661@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Aditya Sulistyo,24060126140662,aditya.sulistyo.662@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Nisa Sulistyo,24060126140663,nisa.sulistyo.663@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Rachmat Hermawan,24060126140664,rachmat.hermawan.664@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Lestari Hermawan,24060126140665,lestari.hermawan.665@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Rahmat Salsabila,24060126140666,rahmat.salsabila.666@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Septian Purnama,24060126140667,septian.purnama.667@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Rahma Oktaviani,24060126140668,rahma.oktaviani.668@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Fitri Salsabila,24060126140669,fitri.salsabila.669@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Kartika Fauzi,24060126140670,kartika.fauzi.670@students.undip.ac.id,2,Algoritma Pemrograman,C1,Lab D
+Amalia Salsabila,24060126140671,amalia.salsabila.671@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Ivan Sulistyo,24060126140672,ivan.sulistyo.672@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Zidan Mahendra,24060126140673,zidan.mahendra.673@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Haris Anggraini,24060126140674,haris.anggraini.674@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Ilham Santoso,24060126140675,ilham.santoso.675@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Danang Nasution,24060126140676,danang.nasution.676@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Tiara Rahmawati,24060126140677,tiara.rahmawati.677@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Dito Hartono,24060126140678,dito.hartono.678@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Irma Azzahra,24060126140679,irma.azzahra.679@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Dini Hakim,24060126140680,dini.hakim.680@students.undip.ac.id,2,Algoritma Pemrograman,C2,Lab D
+Rina Rahman,24060126140681,rina.rahman.681@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Prasetyo Fauzi,24060126140682,prasetyo.fauzi.682@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Wulan Wulandari,24060126140683,wulan.wulandari.683@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Widi Saputra,24060126140684,widi.saputra.684@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Gita Oktaviani,24060126140685,gita.oktaviani.685@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Dito Cahyono,24060126140686,dito.cahyono.686@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Luthfi Setiawan,24060126140687,luthfi.setiawan.687@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Eko Safitri,24060126140688,eko.safitri.688@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Mega Purnama,24060126140689,mega.purnama.689@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Irma Lestari,24060126140690,irma.lestari.690@students.undip.ac.id,2,Algoritma Pemrograman,D1,Lab D
+Gibran Prabowo,24060126140691,gibran.prabowo.691@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Raihan Hakim,24060126140692,raihan.hakim.692@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Luthfi Rahman,24060126140693,luthfi.rahman.693@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Gibran Santoso,24060126140694,gibran.santoso.694@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Deni Suryanto,24060126140695,deni.suryanto.695@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Irfan Wulandari,24060126140696,irfan.wulandari.696@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Daffa Pratama,24060126140697,daffa.pratama.697@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Shinta Wijaya,24060126140698,shinta.wijaya.698@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Dito Pratama,24060126140699,dito.pratama.699@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Rasyid Hartono,24060126140700,rasyid.hartono.700@students.undip.ac.id,2,Algoritma Pemrograman,D2,Lab D
+Haris Nasution,24060125140701,haris.nasution.701@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Kevin Suherman,24060125140702,kevin.suherman.702@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Rani Hidayat,24060125140703,rani.hidayat.703@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Citra Suherman,24060125140704,citra.suherman.704@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Reza Hakim,24060125140705,reza.hakim.705@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Bima Utama,24060125140706,bima.utama.706@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Rahmat Gunawan,24060125140707,rahmat.gunawan.707@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Muhammad Cahyono,24060125140708,muhammad.cahyono.708@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Gibran Mahendra,24060125140709,gibran.mahendra.709@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Citra Prabowo,24060125140710,citra.prabowo.710@students.undip.ac.id,4,Manajemen Basis Data,A1,Lab D
+Fathur Cahyono,24060125140711,fathur.cahyono.711@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Nisa Wulandari,24060125140712,nisa.wulandari.712@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Rahma Haryanto,24060125140713,rahma.haryanto.713@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Dini Budiman,24060125140714,dini.budiman.714@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Aulia Wibowo,24060125140715,aulia.wibowo.715@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Ahmad Ardiansyah,24060125140716,ahmad.ardiansyah.716@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Rizky Haryanto,24060125140717,rizky.haryanto.717@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Tio Pasaribu,24060125140718,tio.pasaribu.718@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Hafiz Wibowo,24060125140719,hafiz.wibowo.719@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Lestari Santoso,24060125140720,lestari.santoso.720@students.undip.ac.id,4,Manajemen Basis Data,A2,Lab D
+Hani Oktaviani,24060125140721,hani.oktaviani.721@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Galih Haryanto,24060125140722,galih.haryanto.722@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Indra Ramadhan,24060125140723,indra.ramadhan.723@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Nisa Utama,24060125140724,nisa.utama.724@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Dea Wibowo,24060125140725,dea.wibowo.725@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Sri Ardiansyah,24060125140726,sri.ardiansyah.726@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Eka Haryanto,24060125140727,eka.haryanto.727@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Widi Permana,24060125140728,widi.permana.728@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Tiara Ramadhan,24060125140729,tiara.ramadhan.729@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Raihan Fauzi,24060125140730,raihan.fauzi.730@students.undip.ac.id,4,Manajemen Basis Data,B1,Lab D
+Tio Sulistyo,24060125140731,tio.sulistyo.731@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Yoga Kusuma,24060125140732,yoga.kusuma.732@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Sari Mahendra,24060125140733,sari.mahendra.733@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Fathur Oktaviani,24060125140734,fathur.oktaviani.734@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Surya Utama,24060125140735,surya.utama.735@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Danang Purnama,24060125140736,danang.purnama.736@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Maharani Gunawan,24060125140737,maharani.gunawan.737@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Bima Suryanto,24060125140738,bima.suryanto.738@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Hani Ardiansyah,24060125140739,hani.ardiansyah.739@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Septian Saputra,24060125140740,septian.saputra.740@students.undip.ac.id,4,Manajemen Basis Data,B2,Lab D
+Fathur Puspita,24060125140741,fathur.puspita.741@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Luthfi Azzahra,24060125140742,luthfi.azzahra.742@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Aulia Budiman,24060125140743,aulia.budiman.743@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Gibran Puspita,24060125140744,gibran.puspita.744@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Fajar Ardiansyah,24060125140745,fajar.ardiansyah.745@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Galih Hakim,24060125140746,galih.hakim.746@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Citra Hakim,24060125140747,citra.hakim.747@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Arif Rahmawati,24060125140748,arif.rahmawati.748@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Dwi Nugraha,24060125140749,dwi.nugraha.749@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Kartika Rahman,24060125140750,kartika.rahman.750@students.undip.ac.id,4,Manajemen Basis Data,C1,Lab D
+Rayhan Cahyono,24060125140751,rayhan.cahyono.751@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Siti Siregar,24060125140752,siti.siregar.752@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Dini Setiawan,24060125140753,dini.setiawan.753@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Eka Hartono,24060125140754,eka.hartono.754@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Aisyah Kusuma,24060125140755,aisyah.kusuma.755@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Anisa Setiawan,24060125140756,anisa.setiawan.756@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Vina Cahyono,24060125140757,vina.cahyono.757@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Dandi Gunawan,24060125140758,dandi.gunawan.758@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Elsa Hakim,24060125140759,elsa.hakim.759@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Tiara Wibowo,24060125140760,tiara.wibowo.760@students.undip.ac.id,4,Manajemen Basis Data,C2,Lab D
+Suci Anggraini,24060125140761,suci.anggraini.761@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Hafiz Harahap,24060125140762,hafiz.harahap.762@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Fikri Nasution,24060125140763,fikri.nasution.763@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Sandi Anggraini,24060125140764,sandi.anggraini.764@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Bagas Ramadhan,24060125140765,bagas.ramadhan.765@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Nurul Hakim,24060125140766,nurul.hakim.766@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Satria Oktaviani,24060125140767,satria.oktaviani.767@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Rudi Wijaya,24060125140768,rudi.wijaya.768@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Nisa Irawan,24060125140769,nisa.irawan.769@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Farhan Wulandari,24060125140770,farhan.wulandari.770@students.undip.ac.id,4,Manajemen Basis Data,D1,Lab D
+Tio Purnama,24060125140771,tio.purnama.771@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Sari Sulistyo,24060125140772,sari.sulistyo.772@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Rayhan Lestari,24060125140773,rayhan.lestari.773@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Syahputra Azzahra,24060125140774,syahputra.azzahra.774@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Kurnia Hartono,24060125140775,kurnia.hartono.775@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Putra Pasaribu,24060125140776,putra.pasaribu.776@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Dian Susanto,24060125140777,dian.susanto.777@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Daffa Wijaya,24060125140778,daffa.wijaya.778@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Citra Hidayat,24060125140779,citra.hidayat.779@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Rizky Azzahra,24060125140780,rizky.azzahra.780@students.undip.ac.id,4,Manajemen Basis Data,D2,Lab D
+Citra Hartono,24060125140781,citra.hartono.781@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Widi Utama,24060125140782,widi.utama.782@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Syahputra Mulya,24060125140783,syahputra.mulya.783@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Surya Susanto,24060125140784,surya.susanto.784@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Agung Ramadhan,24060125140785,agung.ramadhan.785@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Widya Wibowo,24060125140786,widya.wibowo.786@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Mega Nugraha,24060125140787,mega.nugraha.787@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Kevin Safitri,24060125140788,kevin.safitri.788@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Melati Nasution,24060125140789,melati.nasution.789@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Rahma Ramadhan,24060125140790,rahma.ramadhan.790@students.undip.ac.id,4,Manajemen Basis Data,E1,Lab D
+Putri Suherman,24060125140791,putri.suherman.791@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Zahra Rahmawati,24060125140792,zahra.rahmawati.792@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Nurul Safitri,24060125140793,nurul.safitri.793@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Raka Haryanto,24060125140794,raka.haryanto.794@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Irma Wijaya,24060125140795,irma.wijaya.795@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Dinda Kurniawan,24060125140796,dinda.kurniawan.796@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Pandu Hartono,24060125140797,pandu.hartono.797@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Danang Anggraini,24060125140798,danang.anggraini.798@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Adi Hermawan,24060125140799,adi.hermawan.799@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Rizki Permana,24060125140800,rizki.permana.800@students.undip.ac.id,4,Manajemen Basis Data,E2,Lab D
+Alif Santoso,24060125140801,alif.santoso.801@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Dea Gunawan,24060125140802,dea.gunawan.802@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Dini Wibowo,24060125140803,dini.wibowo.803@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Widi Fauzi,24060125140804,widi.fauzi.804@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Teguh Susanto,24060125140805,teguh.susanto.805@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Dian Kurniawan,24060125140806,dian.kurniawan.806@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Dea Anggraini,24060125140807,dea.anggraini.807@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Amalia Puspita,24060125140808,amalia.puspita.808@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Tio Haryanto,24060125140809,tio.haryanto.809@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Aditya Yulianto,24060125140810,aditya.yulianto.810@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A1,Lab A
+Syahputra Setiawan,24060125140811,syahputra.setiawan.811@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Nurul Budiman,24060125140812,nurul.budiman.812@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Rizky Anggraini,24060125140813,rizky.anggraini.813@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Dina Salsabila,24060125140814,dina.salsabila.814@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Vina Utama,24060125140815,vina.utama.815@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Syahputra Wibowo,24060125140816,syahputra.wibowo.816@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Zaki Firmansyah,24060125140817,zaki.firmansyah.817@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Riska Cahyono,24060125140818,riska.cahyono.818@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Devi Saputra,24060125140819,devi.saputra.819@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Septian Yulianto,24060125140820,septian.yulianto.820@students.undip.ac.id,4,Pemrograman Berorientasi Objek,A2,Lab A
+Wahyu Oktaviani,24060125140821,wahyu.oktaviani.821@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Widya Hartono,24060125140822,widya.hartono.822@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Gibran Ardiansyah,24060125140823,gibran.ardiansyah.823@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Rasyid Puspita,24060125140824,rasyid.puspita.824@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Raka Kurniawan,24060125140825,raka.kurniawan.825@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Rafi Harahap,24060125140826,rafi.harahap.826@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Nisa Saputra,24060125140827,nisa.saputra.827@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Zahra Wijaya,24060125140828,zahra.wijaya.828@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Fadilah Setiawan,24060125140829,fadilah.setiawan.829@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Widya Safitri,24060125140830,widya.safitri.830@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B1,Lab A
+Haris Fauzi,24060125140831,haris.fauzi.831@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Ayu Safitri,24060125140832,ayu.safitri.832@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Sri Salsabila,24060125140833,sri.salsabila.833@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Taufik Puspita,24060125140834,taufik.puspita.834@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Deni Hermawan,24060125140835,deni.hermawan.835@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Ahmad Kurniawan,24060125140836,ahmad.kurniawan.836@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Gita Firmansyah,24060125140837,gita.firmansyah.837@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Andi Gunawan,24060125140838,andi.gunawan.838@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Aditya Puspita,24060125140839,aditya.puspita.839@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Cahya Firmansyah,24060125140840,cahya.firmansyah.840@students.undip.ac.id,4,Pemrograman Berorientasi Objek,B2,Lab A
+Desi Siregar,24060125140841,desi.siregar.841@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Umar Permana,24060125140842,umar.permana.842@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Naufal Mahendra,24060125140843,naufal.mahendra.843@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Kevin Mahendra,24060125140844,kevin.mahendra.844@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Indra Azzahra,24060125140845,indra.azzahra.845@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Lestari Firmansyah,24060125140846,lestari.firmansyah.846@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Cahya Suryanto,24060125140847,cahya.suryanto.847@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Rachmat Utama,24060125140848,rachmat.utama.848@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Anisa Harahap,24060125140849,anisa.harahap.849@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Laras Saputra,24060125140850,laras.saputra.850@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C1,Lab A
+Rifki Safitri,24060125140851,rifki.safitri.851@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Putri Anggraini,24060125140852,putri.anggraini.852@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Raka Gunawan,24060125140853,raka.gunawan.853@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Laras Harahap,24060125140854,laras.harahap.854@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Rina Nugraha,24060125140855,rina.nugraha.855@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Fadilah Hartono,24060125140856,fadilah.hartono.856@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Rina Susanto,24060125140857,rina.susanto.857@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Novi Gunawan,24060125140858,novi.gunawan.858@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Rahma Gunawan,24060125140859,rahma.gunawan.859@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Mega Saputra,24060125140860,mega.saputra.860@students.undip.ac.id,4,Pemrograman Berorientasi Objek,C2,Lab A
+Taufik Irawan,24060125140861,taufik.irawan.861@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Salsa Permana,24060125140862,salsa.permana.862@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Raka Hartono,24060125140863,raka.hartono.863@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Febri Wibowo,24060125140864,febri.wibowo.864@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Laras Siregar,24060125140865,laras.siregar.865@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Dito Permana,24060125140866,dito.permana.866@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Okta Fauzi,24060125140867,okta.fauzi.867@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Adi Nasution,24060125140868,adi.nasution.868@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Hana Santoso,24060125140869,hana.santoso.869@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Arifka Mahendra,24060125140870,arifka.mahendra.870@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D1,Lab A
+Intan Anggraini,24060125140871,intan.anggraini.871@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Dian Wijaya,24060125140872,dian.wijaya.872@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Sari Ramadhan,24060125140873,sari.ramadhan.873@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Bagas Haryanto,24060125140874,bagas.haryanto.874@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Dito Mulya,24060125140875,dito.mulya.875@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Rifki Safitri,24060125140876,rifki.safitri.876@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Melati Suryanto,24060125140877,melati.suryanto.877@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Nadia Hermawan,24060125140878,nadia.hermawan.878@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Yoga Prabowo,24060125140879,yoga.prabowo.879@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Putra Kurniawan,24060125140880,putra.kurniawan.880@students.undip.ac.id,4,Pemrograman Berorientasi Objek,D2,Lab A
+Raka Wijaya,24060125140881,raka.wijaya.881@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Lestari Nugroho,24060125140882,lestari.nugroho.882@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Pandu Salsabila,24060125140883,pandu.salsabila.883@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Suci Fauzi,24060125140884,suci.fauzi.884@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Shinta Febrianto,24060125140885,shinta.febrianto.885@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Maulana Anggraini,24060125140886,maulana.anggraini.886@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Irma Ardiansyah,24060125140887,irma.ardiansyah.887@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Rasyid Irawan,24060125140888,rasyid.irawan.888@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Fajar Santoso,24060125140889,fajar.santoso.889@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Raka Harahap,24060125140890,raka.harahap.890@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E1,Lab A
+Zaki Safitri,24060125140891,zaki.safitri.891@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Cahya Wulandari,24060125140892,cahya.wulandari.892@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Fauzan Hermawan,24060125140893,fauzan.hermawan.893@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Syahputra Safitri,24060125140894,syahputra.safitri.894@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Ilham Hartono,24060125140895,ilham.hartono.895@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Andi Harahap,24060125140896,andi.harahap.896@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Agung Nugroho,24060125140897,agung.nugroho.897@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Bayu Nugroho,24060125140898,bayu.nugroho.898@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Gita Wibowo,24060125140899,gita.wibowo.899@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Riska Irawan,24060125140900,riska.irawan.900@students.undip.ac.id,4,Pemrograman Berorientasi Objek,E2,Lab A
+Fitri Budiman,24060125140901,fitri.budiman.901@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Vina Ramadhan,24060125140902,vina.ramadhan.902@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Angga Rahmawati,24060125140903,angga.rahmawati.903@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Yuda Hartono,24060125140904,yuda.hartono.904@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Naufal Ramadhan,24060125140905,naufal.ramadhan.905@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Fajar Harahap,24060125140906,fajar.harahap.906@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Desi Putranto,24060125140907,desi.putranto.907@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Wulan Nugroho,24060125140908,wulan.nugroho.908@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Okta Salsabila,24060125140909,okta.salsabila.909@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Tiara Harahap,24060125140910,tiara.harahap.910@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A1,Lab C
+Iqbal Lestari,24060125140911,iqbal.lestari.911@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Kevin Harahap,24060125140912,kevin.harahap.912@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Salsa Cahyono,24060125140913,salsa.cahyono.913@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Irma Wulandari,24060125140914,irma.wulandari.914@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Andi Nasution,24060125140915,andi.nasution.915@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Gibran Prabowo,24060125140916,gibran.prabowo.916@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Bagas Fauzi,24060125140917,bagas.fauzi.917@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Hidayat Sulistyo,24060125140918,hidayat.sulistyo.918@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Rayhan Febrianto,24060125140919,rayhan.febrianto.919@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Novi Yulianto,24060125140920,novi.yulianto.920@students.undip.ac.id,4,Grafik dan Teknik Interaktif,A2,Lab C
+Ihsan Gunawan,24060125140921,ihsan.gunawan.921@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Nisa Permana,24060125140922,nisa.permana.922@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Fauzan Nasution,24060125140923,fauzan.nasution.923@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Gibran Oktaviani,24060125140924,gibran.oktaviani.924@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Bagas Purnama,24060125140925,bagas.purnama.925@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Devi Mahendra,24060125140926,devi.mahendra.926@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Siti Pasaribu,24060125140927,siti.pasaribu.927@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Tri Cahyono,24060125140928,tri.cahyono.928@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Indah Fauzi,24060125140929,indah.fauzi.929@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Cahya Gunawan,24060125140930,cahya.gunawan.930@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B1,Lab C
+Luthfi Kusuma,24060125140931,luthfi.kusuma.931@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Surya Puspita,24060125140932,surya.puspita.932@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Yoga Nasution,24060125140933,yoga.nasution.933@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Muhammad Budiman,24060125140934,muhammad.budiman.934@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Rahma Salsabila,24060125140935,rahma.salsabila.935@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Zidan Suherman,24060125140936,zidan.suherman.936@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Kartika Wulandari,24060125140937,kartika.wulandari.937@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Zaki Gunawan,24060125140938,zaki.gunawan.938@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Aisyah Kurniawan,24060125140939,aisyah.kurniawan.939@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Suci Firmansyah,24060125140940,suci.firmansyah.940@students.undip.ac.id,4,Grafik dan Teknik Interaktif,B2,Lab C
+Indah Hakim,24060125140941,indah.hakim.941@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Tio Wijaya,24060125140942,tio.wijaya.942@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Dea Suherman,24060125140943,dea.suherman.943@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Tri Sulistyo,24060125140944,tri.sulistyo.944@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Bayu Pratama,24060125140945,bayu.pratama.945@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Dwi Cahyono,24060125140946,dwi.cahyono.946@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Zidan Rahman,24060125140947,zidan.rahman.947@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Febri Safitri,24060125140948,febri.safitri.948@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Nadia Ardiansyah,24060125140949,nadia.ardiansyah.949@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Rayhan Sulistyo,24060125140950,rayhan.sulistyo.950@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C1,Lab C
+Angga Purnama,24060125140951,angga.purnama.951@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Nadia Cahyono,24060125140952,nadia.cahyono.952@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Intan Hermawan,24060125140953,intan.hermawan.953@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Rasyid Ramadhan,24060125140954,rasyid.ramadhan.954@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Kartika Azzahra,24060125140955,kartika.azzahra.955@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Raka Nugroho,24060125140956,raka.nugroho.956@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Suci Yulianto,24060125140957,suci.yulianto.957@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Melati Hartono,24060125140958,melati.hartono.958@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Indah Gunawan,24060125140959,indah.gunawan.959@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Ratna Nugraha,24060125140960,ratna.nugraha.960@students.undip.ac.id,4,Grafik dan Teknik Interaktif,C2,Lab C
+Eka Hakim,24060125140961,eka.hakim.961@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Prasetyo Harahap,24060125140962,prasetyo.harahap.962@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Fikri Anggraini,24060125140963,fikri.anggraini.963@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Nur Rahman,24060125140964,nur.rahman.964@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Hana Hidayat,24060125140965,hana.hidayat.965@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Ihsan Irawan,24060125140966,ihsan.irawan.966@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Ratna Lestari,24060125140967,ratna.lestari.967@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Fauzan Azzahra,24060125140968,fauzan.azzahra.968@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Raka Putranto,24060125140969,raka.putranto.969@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Galih Irawan,24060125140970,galih.irawan.970@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D1,Lab C
+Fadilah Yulianto,24060125140971,fadilah.yulianto.971@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Hana Puspita,24060125140972,hana.puspita.972@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Tio Puspita,24060125140973,tio.puspita.973@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Irfan Susanto,24060125140974,irfan.susanto.974@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Dinda Nugroho,24060125140975,dinda.nugroho.975@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Rama Nugraha,24060125140976,rama.nugraha.976@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Dewi Safitri,24060125140977,dewi.safitri.977@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Hani Fauzi,24060125140978,hani.fauzi.978@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Zahra Mulya,24060125140979,zahra.mulya.979@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Putra Permana,24060125140980,putra.permana.980@students.undip.ac.id,4,Grafik dan Teknik Interaktif,D2,Lab C
+Bagus Suherman,24060125140981,bagus.suherman.981@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Dandi Mulya,24060125140982,dandi.mulya.982@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Indra Wibowo,24060125140983,indra.wibowo.983@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Deni Ardiansyah,24060125140984,deni.ardiansyah.984@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Tiara Saputra,24060125140985,tiara.saputra.985@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Rahmat Pasaribu,24060125140986,rahmat.pasaribu.986@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Melati Rahmawati,24060125140987,melati.rahmawati.987@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Irma Putranto,24060125140988,irma.putranto.988@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Miftah Putranto,24060125140989,miftah.putranto.989@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Sari Lestari,24060125140990,sari.lestari.990@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E1,Lab C
+Widi Safitri,24060125140991,widi.safitri.991@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Nurul Nugraha,24060125140992,nurul.nugraha.992@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Fadilah Yulianto,24060125140993,fadilah.yulianto.993@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Elsa Azzahra,24060125140994,elsa.azzahra.994@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Laila Wibowo,24060125140995,laila.wibowo.995@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Lestari Nugraha,24060125140996,lestari.nugraha.996@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Yuda Puspita,24060125140997,yuda.puspita.997@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Ayu Ramadhan,24060125140998,ayu.ramadhan.998@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Dimas Budiman,24060125140999,dimas.budiman.999@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Rina Nasution,24060125141000,rina.nasution.1000@students.undip.ac.id,4,Grafik dan Teknik Interaktif,E2,Lab C
+Widya Pratama,24060125141001,widya.pratama.1001@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Ayu Hermawan,24060125141002,ayu.hermawan.1002@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Laras Rahman,24060125141003,laras.rahman.1003@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Zahra Rahman,24060125141004,zahra.rahman.1004@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Zaki Suherman,24060125141005,zaki.suherman.1005@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Zidan Hakim,24060125141006,zidan.hakim.1006@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Kartika Oktaviani,24060125141007,kartika.oktaviani.1007@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Rani Ardiansyah,24060125141008,rani.ardiansyah.1008@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Gita Suherman,24060125141009,gita.suherman.1009@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Adi Yulianto,24060125141010,adi.yulianto.1010@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A1,Lab B
+Indah Purnama,24060125141011,indah.purnama.1011@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Agung Haryanto,24060125141012,agung.haryanto.1012@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Prasetyo Utama,24060125141013,prasetyo.utama.1013@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Melati Setiawan,24060125141014,melati.setiawan.1014@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Sari Lestari,24060125141015,sari.lestari.1015@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Ivan Hartono,24060125141016,ivan.hartono.1016@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Ikhsan Pratama,24060125141017,ikhsan.pratama.1017@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Novi Kusuma,24060125141018,novi.kusuma.1018@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Wulan Prabowo,24060125141019,wulan.prabowo.1019@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Gibran Hidayat,24060125141020,gibran.hidayat.1020@students.undip.ac.id,4,Analisis dan Strategi Algoritma,A2,Lab B
+Dwi Utama,24060125141021,dwi.utama.1021@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Mega Azzahra,24060125141022,mega.azzahra.1022@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Hidayat Nugroho,24060125141023,hidayat.nugroho.1023@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Anisa Hermawan,24060125141024,anisa.hermawan.1024@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Fadilah Suherman,24060125141025,fadilah.suherman.1025@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Hidayat Rahmawati,24060125141026,hidayat.rahmawati.1026@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Gibran Salsabila,24060125141027,gibran.salsabila.1027@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Laras Wijaya,24060125141028,laras.wijaya.1028@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Zidan Permana,24060125141029,zidan.permana.1029@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Nadia Anggraini,24060125141030,nadia.anggraini.1030@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B1,Lab B
+Putri Azzahra,24060125141031,putri.azzahra.1031@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Joko Pratama,24060125141032,joko.pratama.1032@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Ratna Nugraha,24060125141033,ratna.nugraha.1033@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Prasetyo Wulandari,24060125141034,prasetyo.wulandari.1034@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Siti Irawan,24060125141035,siti.irawan.1035@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Gibran Cahyono,24060125141036,gibran.cahyono.1036@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Zidan Puspita,24060125141037,zidan.puspita.1037@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Naufal Azzahra,24060125141038,naufal.azzahra.1038@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Fathur Hartono,24060125141039,fathur.hartono.1039@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Laila Azzahra,24060125141040,laila.azzahra.1040@students.undip.ac.id,4,Analisis dan Strategi Algoritma,B2,Lab B
+Zahra Safitri,24060125141041,zahra.safitri.1041@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Nur Putranto,24060125141042,nur.putranto.1042@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Cahya Pasaribu,24060125141043,cahya.pasaribu.1043@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Rasyid Siregar,24060125141044,rasyid.siregar.1044@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Rahma Santoso,24060125141045,rahma.santoso.1045@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Angga Putranto,24060125141046,angga.putranto.1046@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Okta Rahman,24060125141047,okta.rahman.1047@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Lestari Ardiansyah,24060125141048,lestari.ardiansyah.1048@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Nabila Siregar,24060125141049,nabila.siregar.1049@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Indah Siregar,24060125141050,indah.siregar.1050@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C1,Lab B
+Widi Santoso,24060125141051,widi.santoso.1051@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Fadilah Gunawan,24060125141052,fadilah.gunawan.1052@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Ivan Irawan,24060125141053,ivan.irawan.1053@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Vina Santoso,24060125141054,vina.santoso.1054@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Dwi Saputra,24060125141055,dwi.saputra.1055@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Salsa Utama,24060125141056,salsa.utama.1056@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Elsa Kurniawan,24060125141057,elsa.kurniawan.1057@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Eka Saputra,24060125141058,eka.saputra.1058@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Zahra Purnama,24060125141059,zahra.purnama.1059@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Agung Puspita,24060125141060,agung.puspita.1060@students.undip.ac.id,4,Analisis dan Strategi Algoritma,C2,Lab B
+Muhammad Pratama,24060125141061,muhammad.pratama.1061@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Rachmat Hartono,24060125141062,rachmat.hartono.1062@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Septian Azzahra,24060125141063,septian.azzahra.1063@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Fitri Haryanto,24060125141064,fitri.haryanto.1064@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Rizki Azzahra,24060125141065,rizki.azzahra.1065@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Mega Hartono,24060125141066,mega.hartono.1066@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Putra Anggraini,24060125141067,putra.anggraini.1067@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Arif Nasution,24060125141068,arif.nasution.1068@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Andi Lestari,24060125141069,andi.lestari.1069@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Sari Prabowo,24060125141070,sari.prabowo.1070@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D1,Lab B
+Tio Budiman,24060125141071,tio.budiman.1071@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Haris Pratama,24060125141072,haris.pratama.1072@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Arif Firmansyah,24060125141073,arif.firmansyah.1073@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Joko Utama,24060125141074,joko.utama.1074@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Laras Cahyono,24060125141075,laras.cahyono.1075@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Nabila Hartono,24060125141076,nabila.hartono.1076@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Ratna Setiawan,24060125141077,ratna.setiawan.1077@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Rifki Oktaviani,24060125141078,rifki.oktaviani.1078@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Tio Rahmawati,24060125141079,tio.rahmawati.1079@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Dian Nugroho,24060125141080,dian.nugroho.1080@students.undip.ac.id,4,Analisis dan Strategi Algoritma,D2,Lab B
+Wulan Wijaya,24060125141081,wulan.wijaya.1081@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Fikri Pasaribu,24060125141082,fikri.pasaribu.1082@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Widi Putranto,24060125141083,widi.putranto.1083@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Anisa Rahman,24060125141084,anisa.rahman.1084@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Rasyid Ardiansyah,24060125141085,rasyid.ardiansyah.1085@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Eka Wibowo,24060125141086,eka.wibowo.1086@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Nadia Wulandari,24060125141087,nadia.wulandari.1087@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Kurnia Anggraini,24060125141088,kurnia.anggraini.1088@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Eka Hermawan,24060125141089,eka.hermawan.1089@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Raihan Purnama,24060125141090,raihan.purnama.1090@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E1,Lab B
+Rafi Yulianto,24060125141091,rafi.yulianto.1091@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Eka Wulandari,24060125141092,eka.wulandari.1092@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Gibran Budiman,24060125141093,gibran.budiman.1093@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Haris Wibowo,24060125141094,haris.wibowo.1094@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Melati Ramadhan,24060125141095,melati.ramadhan.1095@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Gibran Ramadhan,24060125141096,gibran.ramadhan.1096@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Rafi Sulistyo,24060125141097,rafi.sulistyo.1097@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Qori Salsabila,24060125141098,qori.salsabila.1098@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Indah Pratama,24060125141099,indah.pratama.1099@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Sri Fauzi,24060125141100,sri.fauzi.1100@students.undip.ac.id,4,Analisis dan Strategi Algoritma,E2,Lab B
+Iqbal Gunawan,24060125141101,iqbal.gunawan.1101@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Andi Suryanto,24060125141102,andi.suryanto.1102@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Rayhan Ramadhan,24060125141103,rayhan.ramadhan.1103@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Muhammad Harahap,24060125141104,muhammad.harahap.1104@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Fauzan Kusuma,24060125141105,fauzan.kusuma.1105@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Hana Putranto,24060125141106,hana.putranto.1106@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Rafi Anggraini,24060125141107,rafi.anggraini.1107@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Wahyu Kusuma,24060125141108,wahyu.kusuma.1108@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Wulan Wibowo,24060125141109,wulan.wibowo.1109@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Rahmat Pasaribu,24060125141110,rahmat.pasaribu.1110@students.undip.ac.id,4,Jaringan Komputer,A1,Lab D
+Sandi Anggraini,24060125141111,sandi.anggraini.1111@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Laras Saputra,24060125141112,laras.saputra.1112@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Rizky Gunawan,24060125141113,rizky.gunawan.1113@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Irfan Hakim,24060125141114,irfan.hakim.1114@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Maulana Hartono,24060125141115,maulana.hartono.1115@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Tiara Rahmawati,24060125141116,tiara.rahmawati.1116@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Fajar Nugroho,24060125141117,fajar.nugroho.1117@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Dina Anggraini,24060125141118,dina.anggraini.1118@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Fathur Kusuma,24060125141119,fathur.kusuma.1119@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Gibran Susanto,24060125141120,gibran.susanto.1120@students.undip.ac.id,4,Jaringan Komputer,A2,Lab D
+Raka Mahendra,24060125141121,raka.mahendra.1121@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Fajar Sulistyo,24060125141122,fajar.sulistyo.1122@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Septian Siregar,24060125141123,septian.siregar.1123@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Nisa Pasaribu,24060125141124,nisa.pasaribu.1124@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Anisa Kusuma,24060125141125,anisa.kusuma.1125@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Sri Pasaribu,24060125141126,sri.pasaribu.1126@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Joko Sulistyo,24060125141127,joko.sulistyo.1127@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Zidan Oktaviani,24060125141128,zidan.oktaviani.1128@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Agung Firmansyah,24060125141129,agung.firmansyah.1129@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Riska Suherman,24060125141130,riska.suherman.1130@students.undip.ac.id,4,Jaringan Komputer,B1,Lab D
+Ihsan Lestari,24060125141131,ihsan.lestari.1131@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Citra Ramadhan,24060125141132,citra.ramadhan.1132@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Aulia Nugraha,24060125141133,aulia.nugraha.1133@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Nurul Hermawan,24060125141134,nurul.hermawan.1134@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Dimas Siregar,24060125141135,dimas.siregar.1135@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Wulan Hidayat,24060125141136,wulan.hidayat.1136@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Surya Anggraini,24060125141137,surya.anggraini.1137@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Putra Fauzi,24060125141138,putra.fauzi.1138@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Rifki Kurniawan,24060125141139,rifki.kurniawan.1139@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Ilham Lestari,24060125141140,ilham.lestari.1140@students.undip.ac.id,4,Jaringan Komputer,B2,Lab D
+Ivan Prabowo,24060125141141,ivan.prabowo.1141@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Ilham Wulandari,24060125141142,ilham.wulandari.1142@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Rina Rahmawati,24060125141143,rina.rahmawati.1143@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Intan Wibowo,24060125141144,intan.wibowo.1144@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Widya Nasution,24060125141145,widya.nasution.1145@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Febri Firmansyah,24060125141146,febri.firmansyah.1146@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Naufal Sulistyo,24060125141147,naufal.sulistyo.1147@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Okta Putranto,24060125141148,okta.putranto.1148@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Adi Hartono,24060125141149,adi.hartono.1149@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Rani Setiawan,24060125141150,rani.setiawan.1150@students.undip.ac.id,4,Jaringan Komputer,C1,Lab D
+Ratna Nugroho,24060125141151,ratna.nugroho.1151@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Hendra Ardiansyah,24060125141152,hendra.ardiansyah.1152@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Arifka Susanto,24060125141153,arifka.susanto.1153@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Septian Wijaya,24060125141154,septian.wijaya.1154@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Fathur Safitri,24060125141155,fathur.safitri.1155@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Rizki Suryanto,24060125141156,rizki.suryanto.1156@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Dito Putranto,24060125141157,dito.putranto.1157@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Irfan Hermawan,24060125141158,irfan.hermawan.1158@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Nur Hidayat,24060125141159,nur.hidayat.1159@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Nanda Firmansyah,24060125141160,nanda.firmansyah.1160@students.undip.ac.id,4,Jaringan Komputer,C2,Lab D
+Zidan Budiman,24060125141161,zidan.budiman.1161@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Melati Pasaribu,24060125141162,melati.pasaribu.1162@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Ivan Kurniawan,24060125141163,ivan.kurniawan.1163@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Rina Kusuma,24060125141164,rina.kusuma.1164@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Laras Sulistyo,24060125141165,laras.sulistyo.1165@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Rian Suryanto,24060125141166,rian.suryanto.1166@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Aditya Yulianto,24060125141167,aditya.yulianto.1167@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Syahputra Suryanto,24060125141168,syahputra.suryanto.1168@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Vina Rahmawati,24060125141169,vina.rahmawati.1169@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Riska Wijaya,24060125141170,riska.wijaya.1170@students.undip.ac.id,4,Jaringan Komputer,D1,Lab D
+Maulana Yulianto,24060125141171,maulana.yulianto.1171@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Maulana Santoso,24060125141172,maulana.santoso.1172@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Mega Purnama,24060125141173,mega.purnama.1173@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Nanda Safitri,24060125141174,nanda.safitri.1174@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Vina Cahyono,24060125141175,vina.cahyono.1175@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Agung Sulistyo,24060125141176,agung.sulistyo.1176@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Adi Febrianto,24060125141177,adi.febrianto.1177@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Fikri Utama,24060125141178,fikri.utama.1178@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Maulana Suryanto,24060125141179,maulana.suryanto.1179@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Miftah Gunawan,24060125141180,miftah.gunawan.1180@students.undip.ac.id,4,Jaringan Komputer,D2,Lab D
+Dini Fauzi,24060125141181,dini.fauzi.1181@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Fadilah Santoso,24060125141182,fadilah.santoso.1182@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Farhan Saputra,24060125141183,farhan.saputra.1183@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Novi Mahendra,24060125141184,novi.mahendra.1184@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Adi Harahap,24060125141185,adi.harahap.1185@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Widi Ramadhan,24060125141186,widi.ramadhan.1186@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Lestari Setiawan,24060125141187,lestari.setiawan.1187@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Laras Kurniawan,24060125141188,laras.kurniawan.1188@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Yusuf Fauzi,24060125141189,yusuf.fauzi.1189@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Rian Permana,24060125141190,rian.permana.1190@students.undip.ac.id,4,Jaringan Komputer,E1,Lab D
+Eko Sulistyo,24060125141191,eko.sulistyo.1191@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Anisa Irawan,24060125141192,anisa.irawan.1192@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Cahya Putranto,24060125141193,cahya.putranto.1193@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Rahma Kusuma,24060125141194,rahma.kusuma.1194@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Haris Santoso,24060125141195,haris.santoso.1195@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Rahmat Cahyono,24060125141196,rahmat.cahyono.1196@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Laras Pasaribu,24060125141197,laras.pasaribu.1197@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Dwi Harahap,24060125141198,dwi.harahap.1198@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Miftah Ardiansyah,24060125141199,miftah.ardiansyah.1199@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Irma Sulistyo,24060125141200,irma.sulistyo.1200@students.undip.ac.id,4,Jaringan Komputer,E2,Lab D
+Surya Susanto,24060124141201,surya.susanto.1201@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Intan Hermawan,24060124141202,intan.hermawan.1202@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Luthfi Wibowo,24060124141203,luthfi.wibowo.1203@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Wulan Febrianto,24060124141204,wulan.febrianto.1204@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Zidan Permana,24060124141205,zidan.permana.1205@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Taufik Cahyono,24060124141206,taufik.cahyono.1206@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Rina Lestari,24060124141207,rina.lestari.1207@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Nisa Gunawan,24060124141208,nisa.gunawan.1208@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Kevin Pratama,24060124141209,kevin.pratama.1209@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Yuda Susanto,24060124141210,yuda.susanto.1210@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A1,Lab B
+Vina Suherman,24060124141211,vina.suherman.1211@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Pandu Sulistyo,24060124141212,pandu.sulistyo.1212@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Nurul Firmansyah,24060124141213,nurul.firmansyah.1213@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Galih Ardiansyah,24060124141214,galih.ardiansyah.1214@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Desi Gunawan,24060124141215,desi.gunawan.1215@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Tri Yulianto,24060124141216,tri.yulianto.1216@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Raka Haryanto,24060124141217,raka.haryanto.1217@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Yogi Prabowo,24060124141218,yogi.prabowo.1218@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Satria Mahendra,24060124141219,satria.mahendra.1219@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Adi Nugroho,24060124141220,adi.nugroho.1220@students.undip.ac.id,6,Pengembangan Perangkat Lunak,A2,Lab B
+Aditya Azzahra,24060124141221,aditya.azzahra.1221@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Iqbal Hidayat,24060124141222,iqbal.hidayat.1222@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Yusuf Lestari,24060124141223,yusuf.lestari.1223@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Hidayat Suherman,24060124141224,hidayat.suherman.1224@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Widi Wulandari,24060124141225,widi.wulandari.1225@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Maharani Gunawan,24060124141226,maharani.gunawan.1226@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Nabila Purnama,24060124141227,nabila.purnama.1227@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Nabila Pasaribu,24060124141228,nabila.pasaribu.1228@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Kevin Haryanto,24060124141229,kevin.haryanto.1229@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Eko Mahendra,24060124141230,eko.mahendra.1230@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B1,Lab B
+Siti Nugraha,24060124141231,siti.nugraha.1231@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Rahma Nugraha,24060124141232,rahma.nugraha.1232@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Dewi Gunawan,24060124141233,dewi.gunawan.1233@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Siti Irawan,24060124141234,siti.irawan.1234@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Reza Fauzi,24060124141235,reza.fauzi.1235@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Irfan Safitri,24060124141236,irfan.safitri.1236@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Rani Utama,24060124141237,rani.utama.1237@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Dito Safitri,24060124141238,dito.safitri.1238@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Desi Hermawan,24060124141239,desi.hermawan.1239@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Agung Utama,24060124141240,agung.utama.1240@students.undip.ac.id,6,Pengembangan Perangkat Lunak,B2,Lab B
+Maharani Mulya,24060124141241,maharani.mulya.1241@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Hidayat Yulianto,24060124141242,hidayat.yulianto.1242@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Melati Setiawan,24060124141243,melati.setiawan.1243@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Amalia Gunawan,24060124141244,amalia.gunawan.1244@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Rafi Kurniawan,24060124141245,rafi.kurniawan.1245@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Ahmad Irawan,24060124141246,ahmad.irawan.1246@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Rama Safitri,24060124141247,rama.safitri.1247@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Rahma Wibowo,24060124141248,rahma.wibowo.1248@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Bagas Permana,24060124141249,bagas.permana.1249@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Dian Ramadhan,24060124141250,dian.ramadhan.1250@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C1,Lab B
+Wulan Wibowo,24060124141251,wulan.wibowo.1251@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Nur Lestari,24060124141252,nur.lestari.1252@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Dewi Hartono,24060124141253,dewi.hartono.1253@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Zidan Safitri,24060124141254,zidan.safitri.1254@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Dito Wijaya,24060124141255,dito.wijaya.1255@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Naufal Pratama,24060124141256,naufal.pratama.1256@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Putri Gunawan,24060124141257,putri.gunawan.1257@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Aditya Sulistyo,24060124141258,aditya.sulistyo.1258@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Rani Puspita,24060124141259,rani.puspita.1259@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Hafiz Suryanto,24060124141260,hafiz.suryanto.1260@students.undip.ac.id,6,Pengembangan Perangkat Lunak,C2,Lab B
+Alif Puspita,24060124141261,alif.puspita.1261@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Rina Sulistyo,24060124141262,rina.sulistyo.1262@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Chandra Hidayat,24060124141263,chandra.hidayat.1263@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Septian Permana,24060124141264,septian.permana.1264@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Teguh Rahman,24060124141265,teguh.rahman.1265@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Muhammad Anggraini,24060124141266,muhammad.anggraini.1266@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Rifki Fauzi,24060124141267,rifki.fauzi.1267@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Rahmat Wulandari,24060124141268,rahmat.wulandari.1268@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Rina Cahyono,24060124141269,rina.cahyono.1269@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Hafiz Pratama,24060124141270,hafiz.pratama.1270@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D1,Lab B
+Sri Kurniawan,24060124141271,sri.kurniawan.1271@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Shinta Siregar,24060124141272,shinta.siregar.1272@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Widya Fauzi,24060124141273,widya.fauzi.1273@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Riska Utama,24060124141274,riska.utama.1274@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Sri Gunawan,24060124141275,sri.gunawan.1275@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Haris Nasution,24060124141276,haris.nasution.1276@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Ivan Irawan,24060124141277,ivan.irawan.1277@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Irma Fauzi,24060124141278,irma.fauzi.1278@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Andi Oktaviani,24060124141279,andi.oktaviani.1279@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Alif Oktaviani,24060124141280,alif.oktaviani.1280@students.undip.ac.id,6,Pengembangan Perangkat Lunak,D2,Lab B
+Hendra Purnama,24060124141281,hendra.purnama.1281@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Sari Hidayat,24060124141282,sari.hidayat.1282@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Nanda Hartono,24060124141283,nanda.hartono.1283@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Dito Prabowo,24060124141284,dito.prabowo.1284@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Rafi Permana,24060124141285,rafi.permana.1285@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Raihan Febrianto,24060124141286,raihan.febrianto.1286@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Fauzan Hermawan,24060124141287,fauzan.hermawan.1287@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Anisa Purnama,24060124141288,anisa.purnama.1288@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Luthfi Yulianto,24060124141289,luthfi.yulianto.1289@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Yuda Wulandari,24060124141290,yuda.wulandari.1290@students.undip.ac.id,6,Pemrograman Intermediate,A1,Lab A
+Dea Wulandari,24060124141291,dea.wulandari.1291@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Angga Gunawan,24060124141292,angga.gunawan.1292@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Lestari Ramadhan,24060124141293,lestari.ramadhan.1293@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Dandi Oktaviani,24060124141294,dandi.oktaviani.1294@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Alif Anggraini,24060124141295,alif.anggraini.1295@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Yoga Wijaya,24060124141296,yoga.wijaya.1296@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Angga Rahmawati,24060124141297,angga.rahmawati.1297@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Rina Wulandari,24060124141298,rina.wulandari.1298@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Dewi Sulistyo,24060124141299,dewi.sulistyo.1299@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Ilham Wulandari,24060124141300,ilham.wulandari.1300@students.undip.ac.id,6,Pemrograman Intermediate,A2,Lab A
+Dewi Hermawan,24060124141301,dewi.hermawan.1301@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Cahya Ramadhan,24060124141302,cahya.ramadhan.1302@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Fauzan Lestari,24060124141303,fauzan.lestari.1303@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Dinda Pasaribu,24060124141304,dinda.pasaribu.1304@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Arif Kurniawan,24060124141305,arif.kurniawan.1305@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Intan Saputra,24060124141306,intan.saputra.1306@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Ilham Febrianto,24060124141307,ilham.febrianto.1307@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Bagas Yulianto,24060124141308,bagas.yulianto.1308@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Andi Lestari,24060124141309,andi.lestari.1309@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Hana Suryanto,24060124141310,hana.suryanto.1310@students.undip.ac.id,6,Pemrograman Intermediate,B1,Lab A
+Rahma Rahman,24060124141311,rahma.rahman.1311@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Vina Santoso,24060124141312,vina.santoso.1312@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Deni Puspita,24060124141313,deni.puspita.1313@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Zidan Cahyono,24060124141314,zidan.cahyono.1314@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Dewi Fauzi,24060124141315,dewi.fauzi.1315@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Zidan Firmansyah,24060124141316,zidan.firmansyah.1316@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Widi Hartono,24060124141317,widi.hartono.1317@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Fauzan Permana,24060124141318,fauzan.permana.1318@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Aditya Pasaribu,24060124141319,aditya.pasaribu.1319@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Wahyu Febrianto,24060124141320,wahyu.febrianto.1320@students.undip.ac.id,6,Pemrograman Intermediate,B2,Lab A
+Laila Budiman,24060124141321,laila.budiman.1321@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Nanda Pratama,24060124141322,nanda.pratama.1322@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Dimas Nugraha,24060124141323,dimas.nugraha.1323@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Farhan Haryanto,24060124141324,farhan.haryanto.1324@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Umar Budiman,24060124141325,umar.budiman.1325@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Fauzan Nasution,24060124141326,fauzan.nasution.1326@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Kurnia Salsabila,24060124141327,kurnia.salsabila.1327@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Yuda Hakim,24060124141328,yuda.hakim.1328@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Yogi Fauzi,24060124141329,yogi.fauzi.1329@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Dandi Mulya,24060124141330,dandi.mulya.1330@students.undip.ac.id,6,Pemrograman Intermediate,C1,Lab A
+Rama Hidayat,24060124141331,rama.hidayat.1331@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Dian Ardiansyah,24060124141332,dian.ardiansyah.1332@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Joko Pratama,24060124141333,joko.pratama.1333@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Riska Wulandari,24060124141334,riska.wulandari.1334@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Hafiz Kusuma,24060124141335,hafiz.kusuma.1335@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Dinda Irawan,24060124141336,dinda.irawan.1336@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Hendra Kurniawan,24060124141337,hendra.kurniawan.1337@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Tiara Wijaya,24060124141338,tiara.wijaya.1338@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Bima Saputra,24060124141339,bima.saputra.1339@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Devi Irawan,24060124141340,devi.irawan.1340@students.undip.ac.id,6,Pemrograman Intermediate,C2,Lab A
+Kartika Rahmawati,24060124141341,kartika.rahmawati.1341@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Tio Anggraini,24060124141342,tio.anggraini.1342@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Bagus Nasution,24060124141343,bagus.nasution.1343@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Irfan Ramadhan,24060124141344,irfan.ramadhan.1344@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Chandra Hidayat,24060124141345,chandra.hidayat.1345@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Maulana Irawan,24060124141346,maulana.irawan.1346@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Eko Fauzi,24060124141347,eko.fauzi.1347@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Luthfi Safitri,24060124141348,luthfi.safitri.1348@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Sri Gunawan,24060124141349,sri.gunawan.1349@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Rama Hidayat,24060124141350,rama.hidayat.1350@students.undip.ac.id,6,Pemrograman Intermediate,D1,Lab A
+Sri Febrianto,24060124141351,sri.febrianto.1351@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Yuda Febrianto,24060124141352,yuda.febrianto.1352@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Iqbal Anggraini,24060124141353,iqbal.anggraini.1353@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Deni Safitri,24060124141354,deni.safitri.1354@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Elsa Salsabila,24060124141355,elsa.salsabila.1355@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Galih Azzahra,24060124141356,galih.azzahra.1356@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Sri Wulandari,24060124141357,sri.wulandari.1357@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Laila Yulianto,24060124141358,laila.yulianto.1358@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Widya Harahap,24060124141359,widya.harahap.1359@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
+Eko Firmansyah,24060124141360,eko.firmansyah.1360@students.undip.ac.id,6,Pemrograman Intermediate,D2,Lab A
