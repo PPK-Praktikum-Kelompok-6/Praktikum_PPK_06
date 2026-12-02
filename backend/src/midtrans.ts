@@ -31,21 +31,24 @@ export async function createMidtransSnapTransaction(
 
   const authHeader = `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}`;
 
+  const safeOrderId = params.orderId.slice(0, 50);
+  const safeAmount = Math.round(params.grossAmount);
+
   const payload = {
     transaction_details: {
-      order_id: params.orderId,
-      gross_amount: Math.round(params.grossAmount),
+      order_id: safeOrderId,
+      gross_amount: safeAmount,
     },
     item_details: [
       {
-        id: params.orderId,
-        price: Math.round(params.grossAmount),
+        id: safeOrderId,
+        price: safeAmount,
         quantity: 1,
         name: params.itemName.slice(0, 50),
       },
     ],
     customer_details: {
-      first_name: params.studentName,
+      first_name: params.studentName.slice(0, 50),
       email: params.studentEmail || `${params.studentNim}@student.ac.id`,
     },
   };
