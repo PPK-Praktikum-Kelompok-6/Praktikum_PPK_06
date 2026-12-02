@@ -151,12 +151,7 @@ export function ActiveAccountsMenu({
             </View>
 
             {/* Filter Peran */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterRow}
-              style={styles.filterScroll}
-            >
+            <View style={styles.filterContainer}>
               {ROLE_FILTERS.map((item) => {
                 const selected = roleFilter === item.key;
                 return (
@@ -178,7 +173,7 @@ export function ActiveAccountsMenu({
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
 
             {/* Daftar Akun Aktif */}
             <ScrollView
@@ -391,6 +386,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.sm,
     marginBottom: Spacing.sm,
+    flexShrink: 0,
   },
   headerTitleCol: {
     flex: 1,
@@ -412,14 +408,12 @@ const styles = StyleSheet.create({
   closeBtnPressed: {
     opacity: 0.75,
   },
-  filterScroll: {
-    flexGrow: 0,
-    marginBottom: Spacing.sm,
-  },
-  filterRow: {
+  filterContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.xs + 2,
-    paddingVertical: Spacing.xxs,
+    marginBottom: Spacing.sm,
+    flexShrink: 0,
   },
   filterChip: {
     paddingHorizontal: Spacing.sm + 4,
@@ -435,6 +429,7 @@ const styles = StyleSheet.create({
   },
   accountList: {
     flexGrow: 0,
+    flexShrink: 1,
   },
   accountListContent: {
     gap: Spacing.sm,
