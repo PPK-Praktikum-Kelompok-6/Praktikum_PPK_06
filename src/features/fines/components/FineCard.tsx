@@ -77,7 +77,7 @@ export function FineCard({ fine, onPressPay }: FineCardProps) {
       </View>
 
       <View style={styles.amountBox}>
-        <View>
+        <View style={styles.amountInfo}>
           <AppText variant="caption" color={Colors.textMuted}>
             Nominal Denda
           </AppText>
@@ -95,8 +95,10 @@ export function FineCard({ fine, onPressPay }: FineCardProps) {
             title={isPending ? 'Lanjutkan Bayar' : 'Bayar Sekarang'}
             variant="primary"
             size="sm"
+            fullWidth={false}
             onPress={() => onPressPay(fine)}
             icon={<Icon name="card-outline" size={16} color={Colors.textWhite} />}
+            style={styles.payButton}
           />
         )}
       </View>
@@ -143,10 +145,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: Spacing.md,
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     marginTop: Spacing.xxs,
+  },
+  amountInfo: {
+    flexShrink: 1,
+    gap: 2,
+  },
+  payButton: {
+    flexShrink: 0,
   },
 });
