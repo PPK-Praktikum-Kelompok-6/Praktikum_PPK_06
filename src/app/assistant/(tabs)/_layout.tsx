@@ -50,8 +50,11 @@ export default function AssistantTabsLayout() {
     return <Redirect href="/student" />;
   }
 
-  // Guard RBAC Aslab (gabungan Admin & Aslab)
-  if (activeUser.role === 'ADMIN' || activeUser.role === 'ASLAB') {
+  // Guard RBAC Admin & Aslab
+  if (activeUser.role === 'ADMIN') {
+    return <Redirect href={'/admin' as Href} />;
+  }
+  if (activeUser.role === 'ASLAB') {
     return <Redirect href={'/aslab' as Href} />;
   }
 

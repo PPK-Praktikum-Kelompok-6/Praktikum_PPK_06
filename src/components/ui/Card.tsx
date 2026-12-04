@@ -17,6 +17,7 @@ import {
   Shadows,
   Spacing,
 } from '@/constants/theme';
+import { useAcademicPeriod } from '@/store/academicPeriod';
 
 export type CardVariant = 'default' | 'flat' | 'hero' | 'accent' | 'glass';
 export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
@@ -36,9 +37,14 @@ export function Card({
   onPress,
   style,
 }: CardProps) {
+  const { effectivePeriod, periodTheme } = useAcademicPeriod();
+
   const containerStyle: StyleProp<ViewStyle> = [
     styles.base,
     VARIANT_STYLES[variant],
+    variant === 'hero' && {
+      experimental_backgroundImage: periodTheme.heroGradient,
+    },
     PADDING_STYLES[padding],
     style,
   ];
@@ -48,7 +54,11 @@ export function Card({
       {variant === 'hero' ? (
         <>
           <Image
-            source={GradientMeshes.violet}
+            source={
+              effectivePeriod === 'GENAP'
+                ? GradientMeshes.emerald
+                : GradientMeshes.violet
+            }
             pointerEvents="none"
             resizeMode="contain"
             style={styles.heroMeshGlow}

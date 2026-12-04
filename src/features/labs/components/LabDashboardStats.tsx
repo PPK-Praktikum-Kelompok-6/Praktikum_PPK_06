@@ -41,6 +41,7 @@ export interface LabDashboardStatsProps {
   paidFines: LabFinancialRecord[];
   period: DashboardPeriod;
   selectedDateKey?: string | null;
+  hideInlineSessionLists?: boolean;
   controlsSlot?: React.ReactNode;
   onSelectLab?: (lab: LabLocation) => void;
 }
@@ -59,6 +60,7 @@ export function LabDashboardStats({
   paidFines,
   period,
   selectedDateKey = null,
+  hideInlineSessionLists: _hideInlineSessionLists = false,
   controlsSlot,
   onSelectLab,
 }: LabDashboardStatsProps) {
