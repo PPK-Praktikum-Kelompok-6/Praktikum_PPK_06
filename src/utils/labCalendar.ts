@@ -1,4 +1,12 @@
-import { normalizeCourseName } from '@/constants/courses';
+import {
+  AcademicPeriod,
+  AcademicSemesterNumber,
+  ClassGroupLetter,
+  doesCourseBelongToPeriod,
+  getClassGroupLetter,
+  getCourseSemester,
+  normalizeCourseName,
+} from '@/constants/courses';
 import { getSessionDateParts } from '@/store/rules';
 import { PracticalClass, PracticalSession, SessionStatus } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
@@ -290,6 +298,125 @@ export function filterLabsForAslab(
       if (hasCourse && !q && lab.courseName) {
         return normalizeCourseName(lab.courseName).toLowerCase() === normCourse;
       }
+    }
+
+    return false;
+  });
+}
+
+export interface AslabHierarchyFilter {
+  period: AcademicPeriod;
+  semester: 'ALL' | AcademicSemesterNumber;
+  course: 'ALL' | string;
+  classLetter: 'ALL' | ClassGroupLetter;
+  branchCode: 'ALL' | string;
+  status: 'ALL' | SessionStatus;
+  scopeToActivePeriod?: boolean;
+}
+
+function matchesHierarchyItem(
+  courseName: string | undefined,
+  classCode: string | undefined,
+  filter: AslabHierarchyFilter
+): boolean {
+  if (filter.scopeToActivePeriod !== false && courseName) {
+    if (!doesCourseBelongToPeriod(courseName, filter.period)) {
+      return false;
+    }
+  }
+
+  if (filter.semester !== 'ALL') {
+    const smt = getCourseSemester(courseName);
+    if (smt !== filter.semester) return false;
+  }
+
+  if (filter.course !== 'ALL') {
+    const target = normalizeCourseName(filter.course).toLowerCase();
+    const current = normalizeCourseName(courseName || '').toLowerCase();
+    if (current !== target) return false;
+  }
+
+  if (filter.classLetter !== 'ALL') {
+    const letter = getClassGroupLetter(classCode);
+    if (letter !== filter.classLetter) return false;
+  }
+
+  if (filter.branchCode !== 'ALL') {
+    const targetBranch = filter.branchCode.trim().toUpperCase();
+    const currentBranch = (classCode || '').trim().toUpperCase();
+    if (currentBranch !== targetBranch) return false;
+  }
+
+  return true;
+}
+
+export function filterSessionsByHierarchy(
+  sessions: PracticalSession[],
+  filter: AslabHierarchyFilter
+): PracticalSession[] {
+  return sessions.filter((s) => {
+    if (filter.status !== 'ALL' && s.status !== filter.status) {
+      return false;
+    }
+    return matchesHierarchyItem(s.courseName, s.classCode, filter);
+  });
+}
+
+export function filterClassesByHierarchy(
+  classes: PracticalClass[],
+  filter: AslabHierarchyFilter
+): PracticalClass[] {
+  return classes.filter((c) =>
+    matchesHierarchyItem(c.courseName, c.classCode, filter)
+  );
+}
+
+export function filterLabsByHierarchy(
+  labs: LabLocation[],
+  sessions: PracticalSession[],
+  classes: PracticalClass[],
+  filter: AslabHierarchyFilter
+): LabLocation[] {
+  const hasSpecificFilter =
+    filter.semester !== 'ALL' ||
+    filter.course !== 'ALL' ||
+    filter.classLetter !== 'ALL' ||
+    filter.branchCode !== 'ALL';
+
+  if (!hasSpecificFilter && filter.scopeToActivePeriod === false) {
+    return labs;
+  }
+
+  return labs.filter((lab) => {
+    if (!hasSpecificFilter && filter.scopeToActivePeriod !== false) {
+      if (!lab.courseName) return true;
+      return doesCourseBelongToPeriod(lab.courseName, filter.period);
+    }
+
+    const matchSession = sessions.some(
+      (s) =>
+        isRoomMatchingLab(s.room, lab) &&
+        matchesHierarchyItem(s.courseName, s.classCode, filter)
+    );
+    if (matchSession) return true;
+
+    const matchClass = classes.some(
+      (c) =>
+        Boolean(c.room && isRoomMatchingLab(c.room, lab)) &&
+        matchesHierarchyItem(c.courseName, c.classCode, filter)
+    );
+    if (matchClass) return true;
+
+    if (
+      filter.classLetter === 'ALL' &&
+      filter.branchCode === 'ALL' &&
+      lab.courseName
+    ) {
+      return matchesHierarchyItem(lab.courseName, undefined, {
+        ...filter,
+        classLetter: 'ALL',
+        branchCode: 'ALL',
+      });
     }
 
     return false;

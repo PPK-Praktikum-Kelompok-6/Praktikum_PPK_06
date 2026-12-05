@@ -43,7 +43,10 @@ export default function AslabTabsLayout() {
     return <Redirect href="/" />;
   }
 
-  // Guard RBAC: role ASLAB (dan legacy ADMIN yang telah digabung ke ASLAB) diizinkan di area ini
+  // Guard RBAC: role ASLAB diizinkan di area ini; role lain diarahkan ke portal masing-masing
+  if (activeUser.role === 'ADMIN') {
+    return <Redirect href={'/admin' as Href} />;
+  }
   if (activeUser.role === 'STUDENT') {
     return <Redirect href="/student" />;
   }
