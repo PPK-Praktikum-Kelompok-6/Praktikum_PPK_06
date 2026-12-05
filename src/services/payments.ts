@@ -101,6 +101,7 @@ export async function syncPaymentStatus(
       `${baseUrl}/api/payments/sync/${encodeURIComponent(orderId)}`,
       {
         method: 'POST',
+        headers: { Accept: 'application/json' },
         headers: {
           Accept: 'application/json',
           'ngrok-skip-browser-warning': 'true',

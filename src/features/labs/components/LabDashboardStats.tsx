@@ -41,8 +41,11 @@ export interface LabDashboardStatsProps {
   paidFines: LabFinancialRecord[];
   period: DashboardPeriod;
   selectedDateKey?: string | null;
+<<<<<<< HEAD
   hideInlineSessionLists?: boolean;
+=======
   controlsSlot?: React.ReactNode;
+>>>>>>> main
   onSelectLab?: (lab: LabLocation) => void;
 }
 
@@ -60,8 +63,12 @@ export function LabDashboardStats({
   paidFines,
   period,
   selectedDateKey = null,
+<<<<<<< HEAD
+  hideInlineSessionLists = false,
+=======
   hideInlineSessionLists: _hideInlineSessionLists = false,
   controlsSlot,
+>>>>>>> main
   onSelectLab,
 }: LabDashboardStatsProps) {
   const insets = useSafeAreaInsets();
@@ -598,6 +605,17 @@ export function LabDashboardStats({
         </View>
       </Card>
 
+<<<<<<< HEAD
+      {/* 1-3. Daftar Sesi Berlangsung, Ditutup, & Mendatang (opsional disembunyikan saat memakai modal ringkas) */}
+      {!hideInlineSessionLists ? (
+        <>
+          {/* 1. Pemantauan Langsung: Lab & Sesi Sedang Berlangsung vs Sudah Ditutup */}
+          <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Icon name="pulse-outline" size={19} color={Colors.success} />
+          <AppText variant="title">
+            Pemantauan Lab Berlangsung ({ongoingSessions.length})
+=======
       {/* 2. Slot Filter Periode & Search/Dropdown */}
       {controlsSlot}
 
@@ -609,6 +627,7 @@ export function LabDashboardStats({
           </AppText>
           <AppText variant="caption" color={Colors.textMuted}>
             {activeRangeLabel}
+>>>>>>> main
           </AppText>
         </View>
 
@@ -628,11 +647,176 @@ export function LabDashboardStats({
                 <View style={[styles.menuIconBox, { backgroundColor: tile.iconBg }]}>
                   {tile.renderIcon()}
                 </View>
+<<<<<<< HEAD
+                <View style={styles.metaRowWrap}>
+                  <View style={styles.inlineMeta}>
+                    <Icon name="location-outline" size={14} color={Colors.primary} />
+                    <AppText variant="caption" color={Colors.textSecondary}>
+                      {session.deliveryMode === 'ONLINE' ? 'Daring (Online)' : session.room}
+                    </AppText>
+                  </View>
+                  <View style={styles.inlineMeta}>
+                    <Icon name="time-outline" size={14} color={Colors.primary} />
+                    <AppText variant="caption" color={Colors.textSecondary}>
+                      {formatDateIndonesian(session.date)} • {session.timeSlot}
+                    </AppText>
+                  </View>
+                </View>
+              </Card>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* 2. Pemantauan Lab & Sesi Sudah Ditutup */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} />
+          <AppText variant="title">
+            Lab & Sesi Sudah Ditutup ({closedSessions.length} • {activeRangeLabel})
+          </AppText>
+        </View>
+
+        {closedSessions.length === 0 ? (
+          <Card variant="flat" padding="md">
+            <AppText variant="bodySm" color={Colors.textMuted}>
+              Belum ada sesi praktikum yang ditutup pada{' '}
+              {selectedDateKey
+                ? `tanggal ${activeRangeLabel}`
+                : `periode ${activeRangeLabel.toLowerCase()}`}
+              .
+            </AppText>
+          </Card>
+        ) : (
+          <View style={styles.cardsStack}>
+            {closedSessions.map((session) => (
+              <Card key={session.id} variant="flat" padding="md" style={styles.itemCard}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.titleCol}>
+                    <AppText variant="bodySm" weight="bold">
+                      {session.courseName} (Kelas {session.classCode})
+                    </AppText>
+                    <AppText variant="caption" color={Colors.textMuted}>
+                      {session.room} • {formatDateIndonesian(session.date)} ({session.timeSlot})
+                    </AppText>
+                    <AppText variant="caption" color={Colors.textMuted}>
+                      Asprak: {session.assistantName}
+                    </AppText>
+                  </View>
+                  <Badge label="Sudah Ditutup" variant="closed" size="sm" />
+                </View>
+              </Card>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* 3. Jadwal Praktikum Mendatang */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <BoxIcon name="clock" size={18} color={Colors.warning} />
+          <AppText variant="title">
+            Jadwal Akan Datang ({upcomingSessions.length} • {activeRangeLabel})
+          </AppText>
+        </View>
+
+        {upcomingSessions.length === 0 ? (
+          <Card variant="flat" padding="md">
+            <AppText variant="bodySm" color={Colors.textMuted}>
+              Tidak ada jadwal mendatang pada{' '}
+              {selectedDateKey
+                ? `tanggal ${activeRangeLabel}`
+                : `periode ${activeRangeLabel.toLowerCase()}`}
+              .
+            </AppText>
+          </Card>
+        ) : (
+          <View style={styles.cardsStack}>
+            {upcomingSessions.map((session) => (
+              <Card key={session.id} variant="flat" padding="md" style={styles.itemCard}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.titleCol}>
+                    <AppText variant="bodySm" weight="bold">
+                      {session.courseName} (Kelas {session.classCode})
+                    </AppText>
+                    <AppText variant="caption" color={Colors.textSecondary}>
+                      Asprak: {session.assistantName}
+                    </AppText>
+                  </View>
+                  <Badge label="Belum Mulai" variant="waiting" size="sm" showDot />
+                </View>
+                <View style={styles.metaRowWrap}>
+                  <View style={styles.inlineMeta}>
+                    <Icon name="location-outline" size={14} color={Colors.primary} />
+                    <AppText variant="caption" color={Colors.textSecondary}>
+                      {session.deliveryMode === 'ONLINE' ? 'Daring (Online)' : session.room}
+                    </AppText>
+                  </View>
+                  <View style={styles.inlineMeta}>
+                    <Icon name="time-outline" size={14} color={Colors.primary} />
+                    <AppText variant="caption" color={Colors.textSecondary}>
+                      {formatDateIndonesian(session.date)} • {session.timeSlot}
+                    </AppText>
+                  </View>
+                </View>
+              </Card>
+            ))}
+          </View>
+        )}
+          </View>
+        </>
+      ) : null}
+
+      {/* 4. Database Laboratorium Tersedia */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <BoxIcon name="buildings" size={18} color={Colors.primary} />
+          <AppText variant="title">
+            Database Laboratorium Tersedia ({labStatuses.length})
+          </AppText>
+        </View>
+
+        {labStatuses.length === 0 ? (
+          <EmptyState
+            title="Tidak Ada Lab Sesuai Filter"
+            message="Tidak ditemukan laboratorium yang cocok dengan filter praktikum atau kelas saat ini."
+            iconName="business-outline"
+          />
+        ) : (
+          <View style={styles.cardsStack}>
+            {labStatuses.map(({ lab, status, activeSession, nextSession, lastSession }) => {
+              const badgeVariant =
+                status === 'OPEN'
+                  ? 'open'
+                  : status === 'NOT_STARTED'
+                  ? 'waiting'
+                  : 'closed';
+              const badgeLabel =
+                status === 'OPEN'
+                  ? 'Berlangsung'
+                  : status === 'NOT_STARTED'
+                  ? 'Akan Datang'
+                  : status === 'CLOSED'
+                  ? 'Sudah Ditutup'
+                  : 'Tersedia';
+              const displaySession = activeSession || nextSession || lastSession;
+              const grace = lab.gracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES;
+              const fine = lab.fineAmount ?? DEFAULT_FINE_AMOUNT;
+
+              return (
+                <Card
+                  key={lab.id}
+                  variant="default"
+                  padding="md"
+                  onPress={onSelectLab ? () => onSelectLab(lab) : undefined}
+                  style={styles.itemCard}
+=======
                 <View
                   style={[
                     styles.countBadge,
                     tile.count > 0 ? styles.countBadgeActive : styles.countBadgeIdle,
                   ]}
+>>>>>>> main
                 >
                   <AppText
                     variant="caption"

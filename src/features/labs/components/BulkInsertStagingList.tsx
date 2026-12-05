@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
@@ -223,163 +223,163 @@ export function BulkInsertStagingList({
           </Card>
         ) : (
           visibleRows.map(({ row, globalRowNum }) => {
-          const hasMissing = row.missingFields.length > 0;
-          const isAccepted = row.decision === 'ACCEPTED';
-          const isDenied = row.decision === 'DENIED';
+            const hasMissing = row.missingFields.length > 0;
+            const isAccepted = row.decision === 'ACCEPTED';
+            const isDenied = row.decision === 'DENIED';
 
-          const statusVariant = isAccepted
-            ? 'open'
-            : isDenied
-            ? 'closed'
-            : 'waiting';
-          const statusLabel = isAccepted
-            ? 'Disetujui'
-            : isDenied
-            ? 'Ditolak'
-            : 'Menunggu';
+            const statusVariant = isAccepted
+              ? 'open'
+              : isDenied
+                ? 'closed'
+                : 'waiting';
+            const statusLabel = isAccepted
+              ? 'Disetujui'
+              : isDenied
+                ? 'Ditolak'
+                : 'Menunggu';
 
-          return (
-            <Card
-              key={row.rowId}
-              variant="default"
-              padding="md"
-              style={[
-                styles.rowCard,
-                isAccepted && styles.rowCardAccepted,
-                isDenied && styles.rowCardDenied,
-                hasMissing && !isDenied && styles.rowCardIncomplete,
-              ]}
-            >
-              {/* Header Baris */}
-              <View style={styles.rowHeader}>
-                <View style={styles.rowTitleWrap}>
-                  <AppText variant="bodySm" weight="bold">
-                    Baris #{globalRowNum}
-                  </AppText>
-                  <Badge label={statusLabel} variant={statusVariant} size="sm" />
-                  {hasMissing ? (
-                    <Badge
-                      label={`${row.missingFields.length} Field Kosong/Invalid`}
-                      variant="danger"
-                      size="sm"
-                    />
-                  ) : null}
+            return (
+              <Card
+                key={row.rowId}
+                variant="default"
+                padding="md"
+                style={[
+                  styles.rowCard,
+                  isAccepted && styles.rowCardAccepted,
+                  isDenied && styles.rowCardDenied,
+                  hasMissing && !isDenied && styles.rowCardIncomplete,
+                ]}
+              >
+                {/* Header Baris */}
+                <View style={styles.rowHeader}>
+                  <View style={styles.rowTitleWrap}>
+                    <AppText variant="bodySm" weight="bold">
+                      Baris #{globalRowNum}
+                    </AppText>
+                    <Badge label={statusLabel} variant={statusVariant} size="sm" />
+                    {hasMissing ? (
+                      <Badge
+                        label={`${row.missingFields.length} Field Kosong/Invalid`}
+                        variant="danger"
+                        size="sm"
+                      />
+                    ) : null}
+                  </View>
+
+                  <Pressable
+                    onPress={() => onRemoveRow(row.rowId)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus baris ${globalRowNum}`}
+                  >
+                    <Icon name="trash-outline" size={18} color={Colors.textMuted} />
+                  </Pressable>
                 </View>
 
-                <Pressable
-                  onPress={() => onRemoveRow(row.rowId)}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Hapus baris ${globalRowNum}`}
-                >
-                  <Icon name="trash-outline" size={18} color={Colors.textMuted} />
-                </Pressable>
-              </View>
-
-              {/* Editor Field Per Baris */}
-              <View style={styles.fieldsStack}>
-                {fieldsMeta.map((field) => {
-                  const isMissingField = row.missingFields.includes(field.key);
-                  return (
-                    <View key={field.key} style={styles.fieldGroup}>
-                      <View style={styles.fieldLabelRow}>
-                        <AppText
-                          variant="caption"
-                          weight="semibold"
-                          color={isMissingField ? Colors.danger : Colors.textSecondary}
-                        >
-                          {field.label}
-                        </AppText>
-                        {isMissingField ? (
-                          <AppText variant="caption" color={Colors.danger}>
-                            Wajib valid
+                {/* Editor Field Per Baris */}
+                <View style={styles.fieldsStack}>
+                  {fieldsMeta.map((field) => {
+                    const isMissingField = row.missingFields.includes(field.key);
+                    return (
+                      <View key={field.key} style={styles.fieldGroup}>
+                        <View style={styles.fieldLabelRow}>
+                          <AppText
+                            variant="caption"
+                            weight="semibold"
+                            color={isMissingField ? Colors.danger : Colors.textSecondary}
+                          >
+                            {field.label}
                           </AppText>
-                        ) : null}
+                          {isMissingField ? (
+                            <AppText variant="caption" color={Colors.danger}>
+                              Wajib valid
+                            </AppText>
+                          ) : null}
+                        </View>
+                        <TextInput
+                          value={row.data[field.key] ?? ''}
+                          onChangeText={(val) =>
+                            onUpdateRowField(row.rowId, field.key, val)
+                          }
+                          placeholder={field.placeholder}
+                          placeholderTextColor={Colors.textLight}
+                          keyboardType={field.keyboardType ?? 'default'}
+                          autoCapitalize={
+                            field.keyboardType === 'email-address' ? 'none' : 'sentences'
+                          }
+                          style={[
+                            styles.input,
+                            isMissingField && styles.inputMissing,
+                          ]}
+                        />
                       </View>
-                      <TextInput
-                        value={row.data[field.key] ?? ''}
-                        onChangeText={(val) =>
-                          onUpdateRowField(row.rowId, field.key, val)
-                        }
-                        placeholder={field.placeholder}
-                        placeholderTextColor={Colors.textLight}
-                        keyboardType={field.keyboardType ?? 'default'}
-                        autoCapitalize={
-                          field.keyboardType === 'email-address' ? 'none' : 'sentences'
-                        }
-                        style={[
-                          styles.input,
-                          isMissingField && styles.inputMissing,
-                        ]}
-                      />
-                    </View>
-                  );
-                })}
-              </View>
+                    );
+                  })}
+                </View>
 
-              {/* Aksi Accept / Deny per baris */}
-              <View style={styles.decisionRow}>
-                <Pressable
-                  onPress={() => onSetRowDecision(row.rowId, 'DENIED')}
-                  style={[
-                    styles.decisionBtn,
-                    isDenied && styles.decisionBtnDeniedActive,
-                  ]}
-                >
-                  <Icon
-                    name="close-circle-outline"
-                    size={16}
-                    color={isDenied ? Colors.textWhite : Colors.danger}
-                  />
-                  <AppText
-                    variant="caption"
-                    weight="bold"
-                    color={isDenied ? Colors.textWhite : Colors.danger}
+                {/* Aksi Accept / Deny per baris */}
+                <View style={styles.decisionRow}>
+                  <Pressable
+                    onPress={() => onSetRowDecision(row.rowId, 'DENIED')}
+                    style={[
+                      styles.decisionBtn,
+                      isDenied && styles.decisionBtnDeniedActive,
+                    ]}
                   >
-                    Tolak
-                  </AppText>
-                </Pressable>
+                    <Icon
+                      name="close-circle-outline"
+                      size={16}
+                      color={isDenied ? Colors.textWhite : Colors.danger}
+                    />
+                    <AppText
+                      variant="caption"
+                      weight="bold"
+                      color={isDenied ? Colors.textWhite : Colors.danger}
+                    >
+                      Tolak
+                    </AppText>
+                  </Pressable>
 
-                <Pressable
-                  onPress={() => {
-                    if (hasMissing) return;
-                    onSetRowDecision(row.rowId, 'ACCEPTED');
-                  }}
-                  style={[
-                    styles.decisionBtn,
-                    isAccepted && styles.decisionBtnAcceptedActive,
-                    hasMissing && styles.decisionBtnDisabled,
-                  ]}
-                >
-                  <Icon
-                    name="checkmark-circle-outline"
-                    size={16}
-                    color={
-                      hasMissing
-                        ? Colors.textMuted
-                        : isAccepted
-                        ? Colors.textWhite
-                        : Colors.success
-                    }
-                  />
-                  <AppText
-                    variant="caption"
-                    weight="bold"
-                    color={
-                      hasMissing
-                        ? Colors.textMuted
-                        : isAccepted
-                        ? Colors.textWhite
-                        : Colors.success
-                    }
+                  <Pressable
+                    onPress={() => {
+                      if (hasMissing) return;
+                      onSetRowDecision(row.rowId, 'ACCEPTED');
+                    }}
+                    style={[
+                      styles.decisionBtn,
+                      isAccepted && styles.decisionBtnAcceptedActive,
+                      hasMissing && styles.decisionBtnDisabled,
+                    ]}
                   >
-                    {hasMissing ? 'Lengkapi Field Dulu' : 'Terima'}
-                  </AppText>
-                </Pressable>
-              </View>
-            </Card>
-          );
-        })
+                    <Icon
+                      name="checkmark-circle-outline"
+                      size={16}
+                      color={
+                        hasMissing
+                          ? Colors.textMuted
+                          : isAccepted
+                            ? Colors.textWhite
+                            : Colors.success
+                      }
+                    />
+                    <AppText
+                      variant="caption"
+                      weight="bold"
+                      color={
+                        hasMissing
+                          ? Colors.textMuted
+                          : isAccepted
+                            ? Colors.textWhite
+                            : Colors.success
+                      }
+                    >
+                      {hasMissing ? 'Lengkapi Field Dulu' : 'Terima'}
+                    </AppText>
+                  </Pressable>
+                </View>
+              </Card>
+            );
+          })
         )}
       </ScrollView>
 

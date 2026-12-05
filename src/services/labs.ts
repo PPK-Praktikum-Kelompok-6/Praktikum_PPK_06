@@ -14,13 +14,18 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 
+<<<<<<< HEAD
 import {
   generateCoursePrefix,
   getCourseSemester,
   normalizeCourseName,
 } from '@/constants/courses';
 import { DEFAULT_CLASSES } from '@/data/mockData';
+import { PracticalSession } from '@/types/attendance';
+=======
+import { normalizeCourseName } from '@/constants/courses';
 import { PracticalClass, PracticalSession } from '@/types/attendance';
+>>>>>>> main
 import { FineRecord, PaymentTransaction } from '@/types/fine';
 import { LabLocation } from '@/types/lab';
 import { isRoomMatchingLab } from '@/utils/geo';
@@ -453,20 +458,29 @@ export interface BulkStudentRowInput {
   studentName: string;
   studentNim: string;
   email: string;
+<<<<<<< HEAD
   semester?: number | string;
   courseName?: string;
   classCode?: string;
   labRoom?: string;
+=======
+  courseName?: string;
+  classCode?: string;
+>>>>>>> main
 }
 
 export interface BulkAssistantRowInput {
   assistantName: string;
   assistantCode: string;
   email: string;
+<<<<<<< HEAD
   semester?: number | string;
   courseName?: string;
   classCode?: string;
   labRoom?: string;
+=======
+  courseName?: string;
+  classCode?: string;
 }
 
 export interface BulkClassFilter {
@@ -507,12 +521,14 @@ export function filterClassesForBulkTarget(
     }
     return true;
   });
+>>>>>>> main
 }
 
 export interface BulkAslabRowInput {
   aslabName: string;
   aslabCode: string;
   email: string;
+<<<<<<< HEAD
   managedLab?: string;
   periodScope?: string;
 }
@@ -544,6 +560,76 @@ function buildDeterministicClassCodes(
   const seed = `${classDocId}-${prefix}-${cleanCode}`;
   for (let i = 0; i < seed.length; i++) {
     hashNum = (hashNum * 31 + seed.charCodeAt(i)) % 900;
+=======
+  classCode?: string;
+}): Promise<{ uid: string; created: boolean }> {
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const cleanIdentifier = params.identifier.trim();
+  const cleanName = params.name.trim();
+  const normalizedClassCode = params.classCode?.trim().toUpperCase();
+
+  if (isFirebaseConfigured) {
+    try {
+      // 1. Cari berdasar email di koleksi users
+      const qEmail = query(
+        collection(db, 'users'),
+        where('email', '==', normalizedEmail)
+      );
+      const emailSnap = await getDocs(qEmail);
+      if (!emailSnap.empty) {
+        const existingUid = emailSnap.docs[0].id;
+        if (normalizedClassCode) {
+          await setDoc(
+            doc(db, 'users', existingUid),
+            { enrolledClasses: arrayUnion(normalizedClassCode) },
+            { merge: true }
+          );
+        }
+        return { uid: existingUid, created: false };
+      }
+
+      // 2. Cari berdasar NIM / Kode Asisten
+      const qIdf = query(
+        collection(db, 'users'),
+        where('identifier', '==', cleanIdentifier)
+      );
+      const idfSnap = await getDocs(qIdf);
+      if (!idfSnap.empty) {
+        const existingUid = idfSnap.docs[0].id;
+        if (normalizedClassCode) {
+          await setDoc(
+            doc(db, 'users', existingUid),
+            { enrolledClasses: arrayUnion(normalizedClassCode) },
+            { merge: true }
+          );
+        }
+        return { uid: existingUid, created: false };
+      }
+
+      // 3. Buat dokumen profil baru di Firestore `users`
+      const prefix = params.role === 'STUDENT' ? 'stu' : 'ast';
+      const slug = cleanIdentifier
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-');
+      const newUid = `aslab-${prefix}-${slug || Date.now()}`;
+      await setDoc(
+        doc(db, 'users', newUid),
+        {
+          email: normalizedEmail,
+          name: cleanName,
+          role: params.role,
+          identifier: cleanIdentifier,
+          approvalStatus: 'APPROVED',
+          enrolledClasses: normalizedClassCode ? [normalizedClassCode] : [],
+          createdAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      return { uid: newUid, created: true };
+    } catch (err) {
+      console.warn('Gagal menyinkronkan user anggota ke Firestore:', err);
+    }
+>>>>>>> main
   }
   const d1 = String(100 + Math.abs(hashNum));
   const d2 = String(100 + ((Math.abs(hashNum) + 137) % 900));
@@ -576,6 +662,9 @@ function resolveLabForRow(
   return localLabsStore.find((l) => l.id === fallbackLabId) || localLabsStore[0];
 }
 
+async function commitBatchOperations(
+  ops: { ref: ReturnType<typeof doc>; data: Record<string, any> }[]
+): Promise<void> {
 interface BatchWriteOp {
   ref: ReturnType<typeof doc>;
   data: Record<string, any>;
@@ -1196,6 +1285,48 @@ export async function insertAssistantsToLab(
     updatedClassesCount: classAgg.size,
     assistantIds: resolvedIds,
   };
+}
+
+interface BatchWriteOp {
+  ref: ReturnType<typeof doc>;
+  data: Record<string, any>;
+}
+
+async function commitBatchOperations(ops: BatchWriteOp[]): Promise<void> {
+  if (!isFirebaseConfigured || ops.length === 0) return;
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    ops.slice(i, i + CHUNK_SIZE).forEach((op) => {
+      batch.set(op.ref, op.data, { merge: true });
+    });
+    await batch.commit();
+  }
+}
+
+async function loadExistingUsersIndex(): Promise<{
+  byEmail: Map<string, string>;
+  byIdentifier: Map<string, string>;
+}> {
+  const byEmail = new Map<string, string>();
+  const byIdentifier = new Map<string, string>();
+
+  if (isFirebaseConfigured) {
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      snap.docs.forEach((d) => {
+        const data = d.data() as Record<string, any>;
+        const email = String(data.email || '').trim().toLowerCase();
+        const identifier = String(data.identifier || '').trim().toUpperCase();
+        if (email) byEmail.set(email, d.id);
+        if (identifier) byIdentifier.set(identifier, d.id);
+      });
+    } catch (err) {
+      console.warn('Gagal membaca indeks users Firestore:', err);
+    }
+  }
+
+  return { byEmail, byIdentifier };
 }
 
 function resolveTargetClassForRow(

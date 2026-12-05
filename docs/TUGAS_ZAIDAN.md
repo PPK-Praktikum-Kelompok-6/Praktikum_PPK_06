@@ -110,6 +110,7 @@ export type BulkInsertKind = 'LABS' | 'STUDENTS' | 'ASSISTANTS';
 export type BulkRowDecision = 'PENDING' | 'ACCEPTED' | 'DENIED';
 
 export interface BulkStagingRow<T extends Record<string, string>> {
+  
   rowId: string;
   data: T;
   decision: BulkRowDecision;

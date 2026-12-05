@@ -66,6 +66,7 @@ const STUDENTS_FIELDS: BulkFieldMeta[] = [
     keyboardType: 'email-address',
   },
   {
+<<<<<<< HEAD
     key: 'semester',
     label: 'Semester (Opsional)',
     placeholder: '1..6',
@@ -73,6 +74,8 @@ const STUDENTS_FIELDS: BulkFieldMeta[] = [
     optional: true,
   },
   {
+=======
+>>>>>>> main
     key: 'courseName',
     label: 'Mata Kuliah (Opsional)',
     placeholder: 'Contoh: Basis Data',
@@ -80,7 +83,11 @@ const STUDENTS_FIELDS: BulkFieldMeta[] = [
   },
   {
     key: 'classCode',
+<<<<<<< HEAD
     label: 'Cabang Kelas (Opsional)',
+=======
+    label: 'Kode Kelas (Opsional)',
+>>>>>>> main
     placeholder: 'Contoh: A1, B2',
     optional: true,
   },
@@ -96,6 +103,7 @@ const ASSISTANTS_FIELDS: BulkFieldMeta[] = [
     keyboardType: 'email-address',
   },
   {
+<<<<<<< HEAD
     key: 'semester',
     label: 'Semester (Opsional)',
     placeholder: '1..6',
@@ -105,11 +113,16 @@ const ASSISTANTS_FIELDS: BulkFieldMeta[] = [
   {
     key: 'courseName',
     label: 'Mata Kuliah Diampu (Opsional)',
+=======
+    key: 'courseName',
+    label: 'Mata Kuliah (Opsional)',
+>>>>>>> main
     placeholder: 'Contoh: Struktur Data',
     optional: true,
   },
   {
     key: 'classCode',
+<<<<<<< HEAD
     label: 'Cabang Kelas (Opsional)',
     placeholder: 'Contoh: B1',
     optional: true,
@@ -135,6 +148,10 @@ const ASLABS_FIELDS: BulkFieldMeta[] = [
     key: 'periodScope',
     label: 'Cakupan Periode (Opsional)',
     placeholder: 'GANJIL / GENAP / ALL',
+=======
+    label: 'Kode Kelas (Opsional)',
+    placeholder: 'Contoh: B2',
+>>>>>>> main
     optional: true,
   },
 ];
@@ -177,9 +194,15 @@ export function getBulkTemplateFilename(kind: BulkInsertKind): string {
 
 export function generateBulkCsvTemplate(
   kind: BulkInsertKind,
+<<<<<<< HEAD
   includeDistributionCols: boolean = false
 ): string {
   const headers = includeDistributionCols
+=======
+  includeClassCols: boolean = false
+): string {
+  const headers = includeClassCols
+>>>>>>> main
     ? getAllBulkHeaders(kind)
     : getBulkHeaders(kind);
   const headerLine = headers.join(',');
@@ -192,11 +215,19 @@ export function generateBulkCsvTemplate(
         'Lab E,Gedung E,-7.048320,110.440810,60,10,15000',
       ].join('\n');
     case 'STUDENTS':
+<<<<<<< HEAD
       if (includeDistributionCols) {
         return [
           headerLine,
           'Rina Wijaya,24060124140199,rina@student.ac.id,1,Dasar Pemrograman,A1',
           'Budi Santoso,24060124140200,budi@student.ac.id,3,Basis Data,B2',
+=======
+      if (includeClassCols) {
+        return [
+          headerLine,
+          'Rina Wijaya,24060124140199,rina@student.ac.id,Basis Data,A1',
+          'Budi Santoso,24060124140200,budi@student.ac.id,Struktur Data,B2',
+>>>>>>> main
         ].join('\n');
       }
       return [
@@ -205,11 +236,19 @@ export function generateBulkCsvTemplate(
         'Budi Santoso,24060124140200,budi@student.ac.id',
       ].join('\n');
     case 'ASSISTANTS':
+<<<<<<< HEAD
       if (includeDistributionCols) {
         return [
           headerLine,
           'Dimas Pratama,AST-04,dimas@praktikum.ac.id,1,Dasar Pemrograman,A1',
           'Nadia Putri,AST-05,nadia@praktikum.ac.id,3,Basis Data,B2',
+=======
+      if (includeClassCols) {
+        return [
+          headerLine,
+          'Dimas Pratama,AST-04,dimas@praktikum.ac.id,Basis Data,A1',
+          'Nadia Putri,AST-05,nadia@praktikum.ac.id,Struktur Data,B2',
+>>>>>>> main
         ].join('\n');
       }
       return [
@@ -325,9 +364,13 @@ export function parseBulkCsv(
 
   if (lines.length === 0) return [];
 
+<<<<<<< HEAD
+  const allHeaders = getAllBulkHeaders(kind);
+=======
   const requiredHeaders = getBulkHeaders(kind);
   const allHeaders = getAllBulkHeaders(kind);
   // Deteksi delimiter (koma atau titik koma dari Excel Indonesia)
+>>>>>>> main
   const firstLine = lines[0];
   const commaCount = (firstLine.match(/,/g) || []).length;
   const semiCount = (firstLine.match(/;/g) || []).length;
@@ -339,6 +382,10 @@ export function parseBulkCsv(
   const allNormalized = allHeaders.map((h) => h.toLowerCase());
   const hasHeaderRow = firstCells.some((cell) => allNormalized.includes(cell));
 
+<<<<<<< HEAD
+=======
+  // Petakan indeks kolom bila header ada (mendukung kolom opsional courseName & classCode)
+>>>>>>> main
   // Petakan indeks kolom bila header ada
   const colIndexMap: Record<string, number> = {};
   if (hasHeaderRow) {
@@ -349,11 +396,15 @@ export function parseBulkCsv(
       }
     });
   } else {
+<<<<<<< HEAD
+    allHeaders.forEach((key, idx) => {
+=======
     const fallbackHeaders =
       splitCsvLine(firstLine, delimiter).length > requiredHeaders.length
         ? allHeaders
         : requiredHeaders;
     fallbackHeaders.forEach((key, idx) => {
+>>>>>>> main
       colIndexMap[key] = idx;
     });
   }
