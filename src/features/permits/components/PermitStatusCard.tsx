@@ -1,11 +1,12 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Badge, BadgeVariant } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { AttachmentPreviewModal } from '@/features/permits/components/AttachmentPreviewModal';
 import { AICategory, PermitRequest, PermitStatus } from '@/types/permit';
 import { formatDateIndonesian, formatTime } from '@/utils/formatTime';
 
@@ -31,8 +32,10 @@ const CATEGORY_LABEL_MAP: Record<AICategory, { label: string; icon: string }> = 
 };
 
 export function PermitStatusCard({ permit }: PermitStatusCardProps) {
+  const [previewVisible, setPreviewVisible] = useState(false);
   const statusInfo = STATUS_BADGE_MAP[permit.status];
   const aiInfo = permit.aiClassification;
+  const isLocalFallback = aiInfo?.rawResponse === 'local-semantic-engine';
   const categoryConfig = aiInfo
     ? CATEGORY_LABEL_MAP[aiInfo.category]
     : null;
@@ -71,7 +74,15 @@ export function PermitStatusCard({ permit }: PermitStatusCardProps) {
 
       {/* Lampiran Bukti */}
       {permit.attachment && (
-        <View style={styles.attachmentBox}>
+        <Pressable
+          onPress={() => setPreviewVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Lihat bukti lampiran ${permit.attachment.name}`}
+          style={({ pressed }) => [
+            styles.attachmentBox,
+            pressed && styles.attachmentBoxPressed,
+          ]}
+        >
           <View style={styles.attachmentIconCircle}>
             <Icon
               name={permit.attachment.mimeType.includes('pdf') ? 'document-text' : 'image'}
@@ -87,16 +98,26 @@ export function PermitStatusCard({ permit }: PermitStatusCardProps) {
               {(permit.attachment.size / 1024).toFixed(1)} KB • Bukti Lampiran
             </AppText>
           </View>
-        </View>
+          <View style={styles.viewAttachBadge}>
+            <Icon name="eye-outline" size={14} color={Colors.primaryDark} />
+            <AppText variant="caption" weight="bold" color={Colors.primaryDark}>
+              Lihat
+            </AppText>
+          </View>
+        </Pressable>
       )}
 
-      {/* Ringkasan AI Singkat */}
+      {/* Ringkasan Otomatis Singkat (Transparent AI) */}
       <View style={styles.aiBox}>
         <View style={styles.aiBoxHeader}>
           <View style={styles.aiTag}>
             <Icon name="sparkles" size={13} color={Colors.primary} />
             <AppText variant="caption" weight="bold" color={Colors.primary}>
-              Ringkasan AI
+              {aiInfo
+                ? isLocalFallback
+                  ? 'Ringkasan Otomatis (Lokal)'
+                  : 'Ringkasan AI Cloud'
+                : 'Ringkasan Otomatis'}
             </AppText>
           </View>
           {aiInfo ? (
@@ -117,9 +138,13 @@ export function PermitStatusCard({ permit }: PermitStatusCardProps) {
           </View>
         ) : (
           <AppText variant="caption" color={Colors.textMuted} style={styles.aiSummary}>
-            Ringkasan AI sedang diproses.
+            Ringkasan otomatis sedang diproses.
           </AppText>
         )}
+
+        <AppText variant="caption" color={Colors.textMuted}>
+          Ringkasan otomatis hanya informasi bantu; keputusan ditentukan oleh Asprak.
+        </AppText>
       </View>
 
       {/* Catatan Keputusan Asisten (Jika ada) */}
@@ -136,6 +161,12 @@ export function PermitStatusCard({ permit }: PermitStatusCardProps) {
           </View>
         </View>
       )}
+
+      <AttachmentPreviewModal
+        visible={previewVisible}
+        attachment={permit.attachment ?? null}
+        onClose={() => setPreviewVisible(false)}
+      />
     </Card>
   );
 }
@@ -233,5 +264,19 @@ const styles = StyleSheet.create({
   },
   attachmentTexts: {
     flex: 1,
+  },
+  attachmentBoxPressed: {
+    opacity: 0.85,
+  },
+  viewAttachBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.primaryBorder,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
   },
 });

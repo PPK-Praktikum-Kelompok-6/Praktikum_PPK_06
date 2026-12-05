@@ -28,6 +28,11 @@ export default function AssistantPermitsScreen() {
   const [firestoreSessions, setFirestoreSessions] = useState<PracticalSession[]>([]);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [pendingDecision, setPendingDecision] = useState<{
+    permit: PermitRequest;
+    decision: 'APPROVED' | 'REJECTED';
+    note?: string;
+  } | null>(null);
 
   // Feedback Modal
   const [feedback, setFeedback] = useState<{
@@ -125,10 +130,19 @@ export default function AssistantPermitsScreen() {
     decision: 'APPROVED' | 'REJECTED',
     note?: string
   ) => {
-    setLoadingId(permitId);
+    const target = scopedPermits.find((p) => p.id === permitId);
+    if (!target) return;
+    setPendingDecision({ permit: target, decision, note });
+  };
+
+  const handleConfirmReview = async () => {
+    if (!pendingDecision) return;
+    const { permit, decision, note } = pendingDecision;
+    setPendingDecision(null);
+    setLoadingId(permit.id);
     try {
       const result = await reviewPermit(
-        permitId,
+        permit.id,
         decision,
         currentUser.name || 'Asisten Praktikum',
         note
@@ -227,6 +241,33 @@ export default function AssistantPermitsScreen() {
           ))
         )}
       </View>
+
+      {/* Modal Konfirmasi Eksplisit Sebelum Keputusan Permanen Izin */}
+      <FeedbackModal
+        visible={pendingDecision !== null}
+        type={pendingDecision?.decision === 'APPROVED' ? 'info' : 'warning'}
+        title={
+          pendingDecision?.decision === 'APPROVED'
+            ? 'Setujui Permohonan Izin?'
+            : 'Tolak Permohonan Izin?'
+        }
+        message={
+          pendingDecision
+            ? pendingDecision.decision === 'APPROVED'
+              ? `Izin ${pendingDecision.permit.studentName} (${pendingDecision.permit.courseName}${pendingDecision.permit.classCode ? ` • Kelas ${pendingDecision.permit.classCode}` : ''}) akan disetujui. Status tercatat sebagai Tidak Hadir dengan Izin (EXCUSED_ABSENCE), denda keterlambatan dibebaskan (WAIVED), dan notifikasi dikirim ke praktikan.${pendingDecision.note?.trim() ? `\n\nCatatan: "${pendingDecision.note.trim()}"` : ''}`
+              : `Permohonan izin ${pendingDecision.permit.studentName} (${pendingDecision.permit.courseName}${pendingDecision.permit.classCode ? ` • Kelas ${pendingDecision.permit.classCode}` : ''}) akan ditolak dan notifikasi dikirim ke praktikan.${pendingDecision.note?.trim() ? `\n\nCatatan: "${pendingDecision.note.trim()}"` : ''}`
+            : ''
+        }
+        primaryLabel={
+          pendingDecision?.decision === 'APPROVED'
+            ? 'Ya, Setujui Izin'
+            : 'Ya, Tolak Izin'
+        }
+        secondaryLabel="Batal"
+        onPrimary={() => void handleConfirmReview()}
+        onSecondary={() => setPendingDecision(null)}
+        onClose={() => setPendingDecision(null)}
+      />
 
       {/* Feedback Modal (SRS-UI-01) */}
       <FeedbackModal

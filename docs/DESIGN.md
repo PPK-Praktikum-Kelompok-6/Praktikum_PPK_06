@@ -19,10 +19,16 @@ Dokumen ini merupakan panduan dan spesifikasi standar visual untuk seluruh anggo
    - Teks peringatan menggunakan `#92400E` pada latar `#FEF3C7`.
    - Teks bahaya/error menggunakan `#991B1B` pada latar `#FEE2E2`.
 
-3. **Floating Navigation Shell**  
-   Navbar utama didesain sebagai *frosted glass floating pill / capsule* yang melayang di atas konten dengan sudut melengkung penuh (`borderRadius: 9999`), elevasi bayangan halus, serta indikator aktif berupa lingkaran solid (`#5838DF`) dengan ikon putih.
+3. **Floating Navigation Shell & Reduce Transparency**  
+   Navbar utama didesain sebagai *frosted glass floating pill / capsule* (`BlurView`) yang melayang di atas konten dengan sudut melengkung penuh (`borderRadius: 9999`), elevasi bayangan halus, indikator aktif lingkaran solid (`#5838DF`), serta dukungan `AccessibilityInfo.isReduceTransparencyEnabled()` untuk beralih otomatis ke permukaan solid ber-kontras tinggi.
 
-4. **Single Source of Truth**  
+4. **Adaptive-First Layout (`maxWidth: 720dp`)**  
+   Primitif `Screen` membatasi lebar konten maksimal `720dp` dan memusatkannya secara otomatis pada viewport lebar (Web desktop, tablet, dan ponsel lipat) agar kartu dan formulir tetap nyaman dibaca tanpa melar berlebih.
+
+5. **Transparent AI & Konfirmasi Aksi Irreversible**  
+   Fitur klasifikasi izin menampilkan transparansi sumber analisis (**AI Cloud** vs **Fallback Lokal**), keterangan bahwa hasil hanya bahan bantu, indikator progres spesifik saat mengirim, serta modal konfirmasi eksplisit sebelum Asprak mengeksekusi keputusan permanen (`Ya, Setujui Izin` / `Ya, Tolak Izin`).
+
+6. **Single Source of Truth**  
    Tidak diperkenankan melakukan *hardcode* nilai hex warna, margin angka, maupun path `require()` aset gambar di sembarang komponen fitur. Seluruh komponen wajib mengimpor token dari `@/constants/theme`.
 
 ---

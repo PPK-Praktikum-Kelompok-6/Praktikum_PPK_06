@@ -143,10 +143,10 @@ const styles = StyleSheet.create({
   },
   amountBox: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: Spacing.md,
+    gap: Spacing.sm,
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
@@ -154,7 +154,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xxs,
   },
   amountInfo: {
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 110,
     gap: 2,
   },
   payButton: {

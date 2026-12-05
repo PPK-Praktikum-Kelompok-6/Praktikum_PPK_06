@@ -24,6 +24,8 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface CustomButtonProps {
   title: string;
+  loadingLabel?: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -38,6 +40,8 @@ export interface CustomButtonProps {
 
 export function CustomButton({
   title,
+  loadingLabel,
+  accessibilityLabel,
   onPress,
   variant = 'primary',
   size = 'md',
@@ -105,6 +109,9 @@ export function CustomButton({
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? (loading ? loadingLabel ?? title : title)}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.base,
         sizeStyle.container,
@@ -115,11 +122,22 @@ export function CustomButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={getTextColor()}
-          style={styles.spinner}
-        />
+        <View style={styles.contentRow}>
+          <ActivityIndicator
+            size="small"
+            color={getTextColor()}
+            style={styles.spinner}
+          />
+          <AppText
+            variant={sizeStyle.textVariant}
+            weight="semibold"
+            color={getTextColor()}
+            numberOfLines={1}
+            style={[styles.labelText, textStyle]}
+          >
+            {loadingLabel ?? title}
+          </AppText>
+        </View>
       ) : (
         <View style={styles.contentRow}>
           {icon && iconPosition === 'left' ? (
@@ -198,7 +216,7 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.sm,
   },
   spinner: {
-    paddingVertical: 2,
+    marginRight: Spacing.xs,
   },
   pressed: {
     opacity: 0.82,

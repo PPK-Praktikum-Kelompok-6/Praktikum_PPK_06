@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
   TextInput,
   View,
@@ -11,6 +12,7 @@ import { Card } from '@/components/ui/Card';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { AttachmentPreviewModal } from '@/features/permits/components/AttachmentPreviewModal';
 import { AICategory, PermitRequest, PermitStatus } from '@/types/permit';
 import { formatDateIndonesian, formatTime } from '@/utils/formatTime';
 
@@ -49,9 +51,11 @@ export function PermitReviewCard({
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [note, setNote] = useState('');
   const [activeAction, setActiveAction] = useState<'APPROVED' | 'REJECTED' | null>(null);
+  const [previewVisible, setPreviewVisible] = useState(false);
 
   const statusInfo = STATUS_BADGE_MAP[permit.status];
   const aiInfo = permit.aiClassification;
+  const isLocalFallback = aiInfo?.rawResponse === 'local-semantic-engine';
   const isPending = permit.status === 'PENDING';
 
   const handleAction = async (decision: 'APPROVED' | 'REJECTED') => {
@@ -101,7 +105,15 @@ export function PermitReviewCard({
 
       {/* Lampiran Bukti dari Praktikan */}
       {permit.attachment && (
-        <View style={styles.attachmentBox}>
+        <Pressable
+          onPress={() => setPreviewVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Lihat berkas bukti ${permit.attachment.name}`}
+          style={({ pressed }) => [
+            styles.attachmentBox,
+            pressed && styles.attachmentBoxPressed,
+          ]}
+        >
           <View style={styles.attachmentIconCircle}>
             <Icon
               name={permit.attachment.mimeType.includes('pdf') ? 'document-text' : 'image'}
@@ -117,24 +129,37 @@ export function PermitReviewCard({
               {(permit.attachment.size / 1024).toFixed(1)} KB • Berkas Bukti Mahasiswa
             </AppText>
           </View>
-        </View>
+          <View style={styles.viewAttachBadge}>
+            <Icon name="eye-outline" size={14} color={Colors.primaryDark} />
+            <AppText variant="caption" weight="bold" color={Colors.primaryDark}>
+              Lihat
+            </AppText>
+          </View>
+        </Pressable>
       )}
 
-      {/* Panel Analisis AI (SRS-AI-01: Bahan Pertimbangan Asisten) */}
+      {/* Panel Analisis AI (SRS-AI-01 & Transparent AI) */}
       <View style={styles.aiPanel}>
         <View style={styles.aiPanelHeader}>
           <View style={styles.aiTitleWrap}>
             <Icon name="sparkles" size={14} color={Colors.primary} />
             <AppText variant="caption" weight="bold" color={Colors.primary}>
-              Analisis Model AI
+              Analisis Otomatis
             </AppText>
           </View>
           {aiInfo && (
-            <Badge
-              label={`${Math.round(aiInfo.confidence * 100)}% Confidence`}
-              variant="primary"
-              size="sm"
-            />
+            <View style={styles.aiHeaderBadges}>
+              <Badge
+                label={isLocalFallback ? 'Fallback Lokal' : 'AI Cloud'}
+                variant={isLocalFallback ? 'closed' : 'attended'}
+                size="sm"
+              />
+              <Badge
+                label={`${Math.round(aiInfo.confidence * 100)}% Confidence`}
+                variant="primary"
+                size="sm"
+              />
+            </View>
           )}
         </View>
 
@@ -182,9 +207,13 @@ export function PermitReviewCard({
           </View>
         ) : (
           <AppText variant="caption" color={Colors.textMuted}>
-            Analisis AI tidak tersedia (layanan sedang sibuk atau offline).
+            Analisis otomatis tidak tersedia (layanan sedang sibuk atau offline).
           </AppText>
         )}
+
+        <AppText variant="caption" color={Colors.textMuted}>
+          Bahan bantu otomatis — keputusan persetujuan tetap dilakukan oleh Asprak.
+        </AppText>
       </View>
 
       {/* Catatan hasil review jika sudah diputuskan */}
@@ -227,6 +256,7 @@ export function PermitReviewCard({
           <View style={styles.actionRow}>
             <CustomButton
               title="Tolak"
+              accessibilityLabel={`Tolak izin ${permit.studentName}`}
               variant="danger"
               size="sm"
               loading={isLoading && activeAction === 'REJECTED'}
@@ -239,6 +269,7 @@ export function PermitReviewCard({
 
             <CustomButton
               title="Setujui"
+              accessibilityLabel={`Setujui izin ${permit.studentName}`}
               variant="primary"
               size="sm"
               loading={isLoading && activeAction === 'APPROVED'}
@@ -251,6 +282,12 @@ export function PermitReviewCard({
           </View>
         </View>
       )}
+
+      <AttachmentPreviewModal
+        visible={previewVisible}
+        attachment={permit.attachment ?? null}
+        onClose={() => setPreviewVisible(false)}
+      />
     </Card>
   );
 }
@@ -296,6 +333,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.xs,
     flexShrink: 1,
+  },
+  aiHeaderBadges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: Spacing.xs,
   },
   aiDetails: {
     gap: Spacing.xs,
@@ -399,5 +442,19 @@ const styles = StyleSheet.create({
   },
   attachmentTexts: {
     flex: 1,
+  },
+  attachmentBoxPressed: {
+    opacity: 0.85,
+  },
+  viewAttachBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.primaryBorder,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
   },
 });
