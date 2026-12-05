@@ -253,15 +253,11 @@ export function subscribeAssistantSessions(
 ): () => void {
   const firstName = (assistantName || '').toLowerCase().split(' ')[0];
 
-  const filterForAssistant = (
-    allSessions: PracticalSession[],
-    classesList: PracticalClass[]
-  ) => {
+  const filterForAssistant = (allSessions: PracticalSession[]) => {
     const myClassIds = new Set<string>();
-    const myCourseClassKeys = new Set<string>();
-    const myUntypedClassCodes = new Set<string>();
+    const myClassCodes = new Set<string>();
 
-    classesList.forEach((cls) => {
+    localClassesStore.forEach((cls) => {
       const ids = cls.assistantIds || (cls.assistantId ? [cls.assistantId] : []);
       const names = cls.assistantNames || (cls.assistantName ? [cls.assistantName] : []);
       const isMine =
@@ -269,13 +265,7 @@ export function subscribeAssistantSessions(
         (Boolean(firstName) && names.some((n) => n.toLowerCase().includes(firstName)));
       if (isMine) {
         myClassIds.add(cls.id);
-        const codeUpper = (cls.classCode || '').trim().toUpperCase();
-        const normCourse = normalizeCourseName(cls.courseName || '').toLowerCase();
-        if (normCourse) {
-          myCourseClassKeys.add(`${normCourse}::${codeUpper}`);
-        } else if (codeUpper) {
-          myUntypedClassCodes.add(codeUpper);
-        }
+        myClassCodes.add(cls.classCode.toUpperCase());
       }
     });
 
@@ -284,55 +274,21 @@ export function subscribeAssistantSessions(
         s.assistantId === assistantId ||
         (Boolean(firstName) &&
           (s.assistantName || '').toLowerCase().includes(firstName));
-      const codeUpper = (s.classCode || '').trim().toUpperCase();
-      const normCourse = normalizeCourseName(s.courseName || '').toLowerCase();
       const coAssistantClass =
         (s.classId && myClassIds.has(s.classId)) ||
-        (Boolean(normCourse) && myCourseClassKeys.has(`${normCourse}::${codeUpper}`)) ||
-        myUntypedClassCodes.has(codeUpper);
+        myClassCodes.has((s.classCode || '').toUpperCase());
       return directOwner || coAssistantClass;
     });
   };
 
   if (isFirebaseConfigured && assistantId) {
     try {
-      let latestSessions: PracticalSession[] = [];
-      let latestClasses: PracticalClass[] = [...localClassesStore];
-
-      const emitFiltered = () => {
-        onUpdate(filterForAssistant(latestSessions, latestClasses));
-      };
-
-      const unsubClasses = onSnapshot(
-        query(collection(db, 'classes')),
-        (clsSnap) => {
-          const byId = new Map<string, PracticalClass>();
-          DEFAULT_CLASSES.forEach((def) => byId.set(def.id, normalizePracticalClass(def)));
-          localClassesStore.forEach((loc) => byId.set(loc.id, normalizePracticalClass(loc)));
-          clsSnap.docs.forEach((d) => {
-            const raw = d.data() as Omit<PracticalClass, 'id'>;
-            const existing = byId.get(d.id);
-            byId.set(
-              d.id,
-              normalizePracticalClass({
-                ...(existing || {}),
-                ...raw,
-                id: d.id,
-              } as PracticalClass)
-            );
-          });
-          latestClasses = Array.from(byId.values());
-          emitFiltered();
-        },
-        () => {}
-      );
-
       const q = query(collection(db, 'sessions'));
 
       const unsubscribe = onSnapshot(
         q,
         (snapshot) => {
-          latestSessions = snapshot.docs.map((docSnap) =>
+          const allSessions: PracticalSession[] = snapshot.docs.map((docSnap) =>
             normalizeSessionRecord({
               id: docSnap.id,
               ...(docSnap.data() as Omit<PracticalSession, 'id'>),
@@ -340,20 +296,17 @@ export function subscribeAssistantSessions(
           );
 
           // Periksa dan otomatis tutup sesi yang telah berakhir jam praktikumnya
-          checkAndAutoCloseExpiredSessions(latestSessions);
+          checkAndAutoCloseExpiredSessions(allSessions);
 
-          emitFiltered();
+          onUpdate(filterForAssistant(allSessions));
         },
         (error) => {
           console.warn('Real-time assistant sessions listener error:', error);
-          onUpdate(filterForAssistant(localSessionsStore, latestClasses));
+          onUpdate(filterForAssistant(localSessionsStore));
         }
       );
 
-      return () => {
-        unsubClasses();
-        unsubscribe();
-      };
+      return unsubscribe;
     } catch (err) {
       console.warn('Could not setup Firestore onSnapshot for assistant sessions:', err);
     }
@@ -361,7 +314,7 @@ export function subscribeAssistantSessions(
 
   // Fallback lokal
   const sendLocal = () => {
-    onUpdate(filterForAssistant(localSessionsStore, localClassesStore));
+    onUpdate(filterForAssistant(localSessionsStore));
   };
   sendLocal();
   return subscribeSessions(sendLocal);

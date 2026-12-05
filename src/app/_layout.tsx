@@ -29,7 +29,6 @@ import {
 } from '@/services/notifications';
 import { getExpoNotifications } from '@/services/permissions';
 import { subscribeAllSessions } from '@/services/sessions';
-import { AcademicPeriodProvider } from '@/store/academicPeriod';
 import { AppProvider } from '@/store/AppProvider';
 import { useCurrentUser } from '@/store/hooks';
 import { NotificationInboxContext } from '@/store/notificationInbox';
@@ -488,13 +487,11 @@ function GlobalNotificationProvider({ children }: { children: React.ReactNode })
 export default function RootLayout() {
   return (
     <AppProvider>
-      <AcademicPeriodProvider>
-        <GlobalNotificationProvider>
-          <View style={styles.root}>
-            <Stack screenOptions={{ headerShown: false }} />
-          </View>
-        </GlobalNotificationProvider>
-      </AcademicPeriodProvider>
+      <GlobalNotificationProvider>
+        <View style={styles.root}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </View>
+      </GlobalNotificationProvider>
     </AppProvider>
   );
 }

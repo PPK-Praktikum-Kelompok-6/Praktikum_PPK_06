@@ -1,9 +1,5 @@
 import {
   generateCoursePrefix,
-  getBranchesForClassLetter,
-  getClassLettersForSemester,
-  getCoursesForSemester,
-  getSemestersForPeriod,
   isOfficialCourse,
   OFFICIAL_COURSES,
   normalizeCourseName,
@@ -21,27 +17,24 @@ function assert(condition: boolean, message: string): void {
 console.log('=== RUNNING TESTS FOR OFFICIAL COURSES & SEED CATALOG ===\n');
 
 const EXPECTED_COURSES = [
-  'Dasar Pemrograman',
   'Dasar Sistem',
-  'Algoritma Pemrograman',
-  'Sistem Operasi',
+  'Dasar Pemrograman',
   'Struktur Data',
+  'Algoritma Pemrograman',
+  'Pemrograman Berbasis Objek',
   'Basis Data',
-  'Manajemen Basis Data',
-  'Pemrograman Berorientasi Objek',
-  'Grafik dan Teknik Interaktif',
-  'Analisis dan Strategi Algoritma',
+  'Sistem Operasi',
   'Jaringan Komputer',
-  'Pembelajaran Mesin',
+  'Grafik dan Teknik Interaktif',
   'Pengembangan Platform Khusus',
-  'Pengembangan Perangkat Lunak',
-  'Pemrograman Intermediate',
+  'Pembelajaran Mesin',
+  'Analisis dan Strategi Algoritma',
 ] as const;
 
-// 1. Official catalog & curriculum structure check
+// 1. Official catalog check
 assert(
-  OFFICIAL_COURSES.length === 15,
-  `Expected 15 official courses, got ${OFFICIAL_COURSES.length}`
+  OFFICIAL_COURSES.length === 12,
+  `Expected 12 official courses, got ${OFFICIAL_COURSES.length}`
 );
 EXPECTED_COURSES.forEach((expected, idx) => {
   assert(
@@ -49,28 +42,7 @@ EXPECTED_COURSES.forEach((expected, idx) => {
     `Course mismatch at index ${idx}: expected "${expected}", got "${OFFICIAL_COURSES[idx]}"`
   );
 });
-assert(
-  getSemestersForPeriod('GANJIL').join(',') === '1,3,5',
-  'GANJIL semesters should be 1,3,5'
-);
-assert(
-  getSemestersForPeriod('GENAP').join(',') === '2,4,6',
-  'GENAP semesters should be 2,4,6'
-);
-assert(
-  getCoursesForSemester(3).join(',') === 'Sistem Operasi,Struktur Data,Basis Data',
-  'Semester 3 courses mismatch'
-);
-assert(
-  getClassLettersForSemester(3).join(',') === 'A,B,C,D,E' &&
-    getClassLettersForSemester(5).join(',') === 'A,B,C,D',
-  'Class letters per semester mismatch'
-);
-assert(
-  getBranchesForClassLetter('B').join(',') === 'B1,B2',
-  'Branches for class B should be B1,B2'
-);
-console.log('[TEST 1] OFFICIAL_COURSES & semester hierarchy PASS');
+console.log('[TEST 1] OFFICIAL_COURSES contains exact 12 courses in order -> PASS');
 
 // 2. Legacy normalization check
 const legacyInputs = [
@@ -78,7 +50,6 @@ const legacyInputs = [
   'Struktur Data & Algoritma',
   'Pemrograman Perangkat Keras',
   'Pemrograman Web & Mobile',
-  'Pemrograman Berbasis Objek',
   'Kecerdasan Buatan',
   'Praktikum Jaringan Komputer',
   'Struktur data',
@@ -93,22 +64,20 @@ for (const raw of legacyInputs) {
 }
 console.log('[TEST 2] All legacy course strings normalize to official courses -> PASS');
 
-// 3. Default classes retain unique codes/IDs and normalize cleanly
+// 3. Default classes cover all 12 official courses cleanly with unique codes/IDs
 assert(
-  DEFAULT_CLASSES.length >= 12,
-  `Expected at least 12 DEFAULT_CLASSES, got ${DEFAULT_CLASSES.length}`
+  DEFAULT_CLASSES.length === 12,
+  `Expected 12 DEFAULT_CLASSES, got ${DEFAULT_CLASSES.length}`
 );
-for (const cls of DEFAULT_CLASSES) {
-  const normalized = normalizeCourseName(cls.courseName);
-  assert(
-    isOfficialCourse(normalized),
-    `Expected DEFAULT_CLASSES ${cls.id} (${cls.courseName}) to normalize to an official course`
-  );
+const defaultCourseNames = new Set(DEFAULT_CLASSES.map((c) => c.courseName));
+assert(defaultCourseNames.size === 12, 'Expected 12 unique courseNames in DEFAULT_CLASSES');
+for (const course of OFFICIAL_COURSES) {
+  assert(defaultCourseNames.has(course), `Missing DEFAULT_CLASSES entry for ${course}`);
 }
-assert(new Set(DEFAULT_CLASSES.map((c) => c.id)).size === DEFAULT_CLASSES.length, 'Duplicate class ids in DEFAULT_CLASSES');
-assert(new Set(DEFAULT_CLASSES.map((c) => c.classCode)).size === DEFAULT_CLASSES.length, 'Duplicate classCodes in DEFAULT_CLASSES');
-assert(new Set(DEFAULT_CLASSES.map((c) => c.studentJoinCode)).size === DEFAULT_CLASSES.length, 'Duplicate studentJoinCodes in DEFAULT_CLASSES');
-assert(new Set(DEFAULT_CLASSES.map((c) => c.assistantInviteCode)).size === DEFAULT_CLASSES.length, 'Duplicate assistantInviteCodes in DEFAULT_CLASSES');
+assert(new Set(DEFAULT_CLASSES.map((c) => c.id)).size === 12, 'Duplicate class ids in DEFAULT_CLASSES');
+assert(new Set(DEFAULT_CLASSES.map((c) => c.classCode)).size === 12, 'Duplicate classCodes in DEFAULT_CLASSES');
+assert(new Set(DEFAULT_CLASSES.map((c) => c.studentJoinCode)).size === 12, 'Duplicate studentJoinCodes in DEFAULT_CLASSES');
+assert(new Set(DEFAULT_CLASSES.map((c) => c.assistantInviteCode)).size === 12, 'Duplicate assistantInviteCodes in DEFAULT_CLASSES');
 
 // Demo students stay enrolled only in A1, B2, C1 by default
 for (const cls of DEFAULT_CLASSES) {
@@ -124,7 +93,7 @@ for (const cls of DEFAULT_CLASSES) {
     );
   }
 }
-console.log('[TEST 3] DEFAULT_CLASSES has unique identifiers and normalizes cleanly -> PASS');
+console.log('[TEST 3] DEFAULT_CLASSES covers all 12 courses with unique identifiers -> PASS');
 
 // 4. Mock sessions use official courses only
 for (const sess of MOCK_SESSIONS) {
@@ -135,9 +104,9 @@ for (const sess of MOCK_SESSIONS) {
 }
 console.log('[TEST 4] MOCK_SESSIONS use official courses only -> PASS');
 
-// 5. Unique course prefixes across all 15 courses
+// 5. Unique course prefixes across all 12 courses
 const prefixes = new Set(OFFICIAL_COURSES.map((c) => generateCoursePrefix(c)));
-assert(prefixes.size === 15, `Expected 15 unique prefixes, got ${prefixes.size}`);
-console.log('[TEST 5] generateCoursePrefix produces 15 unique prefixes -> PASS');
+assert(prefixes.size === 12, `Expected 12 unique prefixes, got ${prefixes.size}`);
+console.log('[TEST 5] generateCoursePrefix produces 12 unique prefixes -> PASS');
 
 console.log('\n=== ALL OFFICIAL COURSE TESTS PASSED ===');

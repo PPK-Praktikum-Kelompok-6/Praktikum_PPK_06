@@ -1,196 +1,34 @@
 /**
- * Single source of truth untuk struktur akademik bertingkat:
- * Periode (Ganjil/Genap) -> Semester (1..6) -> Mata Kuliah -> Kelas (A..E) -> Cabang Kelas (A1..E2).
+ * Single source of truth untuk daftar mata kuliah praktikum resmi & normalisasi data lama.
  */
-
-export type AcademicPeriod = 'GANJIL' | 'GENAP';
-export type PeriodControlMode = 'AUTO' | 'MANUAL';
-export type AcademicSemesterNumber = 1 | 2 | 3 | 4 | 5 | 6;
-export type ClassGroupLetter = 'A' | 'B' | 'C' | 'D' | 'E';
-
-export interface SemesterCurriculumSpec {
-  semester: AcademicSemesterNumber;
-  period: AcademicPeriod;
-  label: string;
-  courses: readonly string[];
-  classLetters: readonly ClassGroupLetter[];
-}
-
-export const PERIOD_INFO: Record<
-  AcademicPeriod,
-  {
-    period: AcademicPeriod;
-    title: string;
-    shortTitle: string;
-    monthsLabel: string;
-    semesters: readonly AcademicSemesterNumber[];
-    description: string;
-  }
-> = {
-  GANJIL: {
-    period: 'GANJIL',
-    title: 'Semester Ganjil',
-    shortTitle: 'Ganjil',
-    monthsLabel: 'Agustus – Desember',
-    semesters: [1, 3, 5],
-    description: 'Interface Periode Ganjil (Agustus – Desember) • Semester 1, 3, 5',
-  },
-  GENAP: {
-    period: 'GENAP',
-    title: 'Semester Genap',
-    shortTitle: 'Genap',
-    monthsLabel: 'Februari – Juni',
-    semesters: [2, 4, 6],
-    description: 'Interface Periode Genap (Februari – Juni) • Semester 2, 4, 6',
-  },
-};
-
-export const SEMESTER_CURRICULUM: Record<
-  AcademicSemesterNumber,
-  SemesterCurriculumSpec
-> = {
-  1: {
-    semester: 1,
-    period: 'GANJIL',
-    label: 'Semester 1',
-    courses: ['Dasar Pemrograman', 'Dasar Sistem'],
-    classLetters: ['A', 'B', 'C', 'D'],
-  },
-  2: {
-    semester: 2,
-    period: 'GENAP',
-    label: 'Semester 2',
-    courses: ['Algoritma Pemrograman'],
-    classLetters: ['A', 'B', 'C', 'D'],
-  },
-  3: {
-    semester: 3,
-    period: 'GANJIL',
-    label: 'Semester 3',
-    courses: ['Sistem Operasi', 'Struktur Data', 'Basis Data'],
-    classLetters: ['A', 'B', 'C', 'D', 'E'],
-  },
-  4: {
-    semester: 4,
-    period: 'GENAP',
-    label: 'Semester 4',
-    courses: [
-      'Manajemen Basis Data',
-      'Pemrograman Berorientasi Objek',
-      'Grafik dan Teknik Interaktif',
-      'Analisis dan Strategi Algoritma',
-      'Jaringan Komputer',
-    ],
-    classLetters: ['A', 'B', 'C', 'D', 'E'],
-  },
-  5: {
-    semester: 5,
-    period: 'GANJIL',
-    label: 'Semester 5',
-    courses: ['Pembelajaran Mesin', 'Pengembangan Platform Khusus'],
-    classLetters: ['A', 'B', 'C', 'D'],
-  },
-  6: {
-    semester: 6,
-    period: 'GENAP',
-    label: 'Semester 6',
-    courses: ['Pengembangan Perangkat Lunak', 'Pemrograman Intermediate'],
-    classLetters: ['A', 'B', 'C', 'D'],
-  },
-};
-
 export const OFFICIAL_COURSES = [
-  'Dasar Pemrograman',
   'Dasar Sistem',
-  'Algoritma Pemrograman',
-  'Sistem Operasi',
+  'Dasar Pemrograman',
   'Struktur Data',
+  'Algoritma Pemrograman',
+  'Pemrograman Berbasis Objek',
   'Basis Data',
-  'Manajemen Basis Data',
-  'Pemrograman Berorientasi Objek',
-  'Grafik dan Teknik Interaktif',
-  'Analisis dan Strategi Algoritma',
+  'Sistem Operasi',
   'Jaringan Komputer',
-  'Pembelajaran Mesin',
+  'Grafik dan Teknik Interaktif',
   'Pengembangan Platform Khusus',
-  'Pengembangan Perangkat Lunak',
-  'Pemrograman Intermediate',
+  'Pembelajaran Mesin',
+  'Analisis dan Strategi Algoritma',
 ] as const;
 
 export type OfficialCourseName = (typeof OFFICIAL_COURSES)[number];
 
 export const LEGACY_COURSE_MAP: Record<string, OfficialCourseName> = {
-  'basis data lanjut': 'Manajemen Basis Data',
+  'basis data lanjut': 'Basis Data',
   'struktur data & algoritma': 'Struktur Data',
   'struktur data dan algoritma': 'Struktur Data',
   'pemrograman perangkat keras': 'Pengembangan Platform Khusus',
   ppk: 'Pengembangan Platform Khusus',
   'pemrograman web & mobile': 'Pengembangan Platform Khusus',
   'pemrograman web dan mobile': 'Pengembangan Platform Khusus',
-  'pemrograman berbasis objek': 'Pemrograman Berorientasi Objek',
-  pbo: 'Pemrograman Berorientasi Objek',
   'kecerdasan buatan': 'Pembelajaran Mesin',
   'praktikum jaringan komputer': 'Jaringan Komputer',
-  ppl: 'Pengembangan Perangkat Lunak',
 };
-
-/**
- * Mendeteksi periode semester otomatis berdasarkan bulan kalender:
- * Agustus - Desember => GANJIL (termasuk Januari transisi akhir ganjil)
- * Februari - Juni => GENAP (termasuk Juli transisi akhir genap)
- */
-export function detectAcademicPeriodFromDate(date: Date = new Date()): AcademicPeriod {
-  const month = date.getMonth() + 1; // 1..12
-  if (month >= 8 && month <= 12) return 'GANJIL';
-  if (month >= 2 && month <= 6) return 'GENAP';
-  return month === 1 ? 'GANJIL' : 'GENAP';
-}
-
-export function getSemestersForPeriod(
-  period: AcademicPeriod
-): AcademicSemesterNumber[] {
-  return [...PERIOD_INFO[period].semesters];
-}
-
-export function getCoursesForSemester(
-  semester: AcademicSemesterNumber
-): string[] {
-  return [...SEMESTER_CURRICULUM[semester].courses];
-}
-
-export function getCoursesForPeriod(period: AcademicPeriod): string[] {
-  return getSemestersForPeriod(period).flatMap((smt) =>
-    getCoursesForSemester(smt)
-  );
-}
-
-export function getClassLettersForSemester(
-  semester: AcademicSemesterNumber
-): ClassGroupLetter[] {
-  return [...SEMESTER_CURRICULUM[semester].classLetters];
-}
-
-export function getBranchesForClassLetter(letter: ClassGroupLetter): string[] {
-  return [`${letter}1`, `${letter}2`];
-}
-
-export function getAllBranchesForSemester(
-  semester: AcademicSemesterNumber
-): string[] {
-  return getClassLettersForSemester(semester).flatMap((letter) =>
-    getBranchesForClassLetter(letter)
-  );
-}
-
-export function getClassGroupLetter(classCode?: string): ClassGroupLetter | null {
-  const clean = (classCode || '').trim().toUpperCase();
-  if (!clean) return null;
-  const first = clean[0];
-  if (first === 'A' || first === 'B' || first === 'C' || first === 'D' || first === 'E') {
-    return first;
-  }
-  return null;
-}
 
 /** Mengubah nama mata kuliah lama atau beda kapitalisasi ke nama resmi. */
 export function normalizeCourseName(raw?: string): string {
@@ -206,54 +44,13 @@ export function normalizeCourseName(raw?: string): string {
   return officialMatch ?? collapsed;
 }
 
-export function getCourseSemester(
-  courseName?: string
-): AcademicSemesterNumber | null {
-  const normalized = normalizeCourseName(courseName).toLowerCase();
-  if (!normalized) return null;
-
-  for (const smt of [1, 2, 3, 4, 5, 6] as AcademicSemesterNumber[]) {
-    const found = SEMESTER_CURRICULUM[smt].courses.some(
-      (c) => c.toLowerCase() === normalized
-    );
-    if (found) return smt;
-  }
-  return null;
-}
-
-export function getCoursePeriod(courseName?: string): AcademicPeriod | null {
-  const smt = getCourseSemester(courseName);
-  if (!smt) return null;
-  return SEMESTER_CURRICULUM[smt].period;
-}
-
-export function doesCourseBelongToPeriod(
-  courseName: string | undefined,
-  period: AcademicPeriod
-): boolean {
-  const coursePeriod = getCoursePeriod(courseName);
-  if (!coursePeriod) return true;
-  return coursePeriod === period;
-}
-
-/** Mengecek apakah nama mata kuliah termasuk salah satu mata kuliah resmi. */
+/** Mengecek apakah nama mata kuliah termasuk salah satu dari 12 mata kuliah resmi. */
 export function isOfficialCourse(name?: string): boolean {
   if (!name) return false;
   return OFFICIAL_COURSES.includes(name as OfficialCourseName);
 }
 
-const STOPWORDS = new Set([
-  'DAN',
-  'ATAU',
-  'DENGAN',
-  'UNTUK',
-  'PADA',
-  'DI',
-  'KE',
-  'DARI',
-  'OF',
-  'AND',
-]);
+const STOPWORDS = new Set(['DAN', 'ATAU', 'DENGAN', 'UNTUK', 'PADA', 'DI', 'KE', 'DARI', 'OF', 'AND']);
 
 /**
  * Menghasilkan singkatan nama mata kuliah (contoh: "Pengembangan Platform Khusus" -> "PPK",

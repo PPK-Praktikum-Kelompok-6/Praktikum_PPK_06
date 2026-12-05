@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { Icon } from '@/components/ui/Icon';
+import { SearchablePicker } from '@/components/ui/SearchablePicker';
+import { OFFICIAL_COURSES } from '@/constants/courses';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { CreateSessionInput, PracticalClass } from '@/types/attendance';
 
@@ -71,16 +73,10 @@ export function CreateSessionModal({
   classObjects,
 }: CreateSessionModalProps) {
   const insets = useSafeAreaInsets();
+  const [courseName, setCourseName] = useState('');
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
   const [selectedClassCode, setSelectedClassCode] = useState<string | null>(null);
   const classCode = selectedClassCode ?? defaultClassCode ?? 'A1';
-
-  const resolvedSelectedClass =
-    classObjects?.find((c) => c.id === selectedClassId) ||
-    classObjects?.find(
-      (c) => c.classCode.toUpperCase() === classCode.toUpperCase()
-    ) ||
-    (classObjects && classObjects.length > 0 ? classObjects[0] : undefined);
 
   // Mode Praktikum: Tatap Muka (Offline) vs Daring (Online)
   const [deliveryMode, setDeliveryMode] = useState<'OFFLINE' | 'ONLINE'>('OFFLINE');
@@ -100,6 +96,7 @@ export function CreateSessionModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const resetForm = () => {
+    setCourseName('');
     setSelectedClassId(null);
     setSelectedClassCode(null);
     setDeliveryMode('OFFLINE');
@@ -118,12 +115,8 @@ export function CreateSessionModal({
   };
 
   const handleSave = async () => {
-    const finalClassCode =
-      resolvedSelectedClass?.classCode || selectedClassCode || defaultClassCode;
-    const finalCourseName = resolvedSelectedClass?.courseName?.trim() || '';
-
-    if (!finalClassCode || (classObjects && classObjects.length > 0 && !resolvedSelectedClass)) {
-      setError('Silakan pilih kelas praktikum terlebih dahulu.');
+    if (!courseName.trim()) {
+      setError('Nama mata kuliah wajib diisi atau dipilih.');
       return;
     }
     if (deliveryMode === 'OFFLINE' && !room.trim()) {
@@ -131,7 +124,7 @@ export function CreateSessionModal({
       return;
     }
     if (deliveryMode === 'ONLINE' && !meetingLink.trim()) {
-      setError('Link pertemuan praktikum daring (Zoom / Google Meet) wajib diisi.');
+      setError('Link pertemuan praktikum online (Zoom / Google Meet) wajib diisi.');
       return;
     }
     if (!sessionDate.trim()) {
@@ -153,18 +146,15 @@ export function CreateSessionModal({
     try {
       const result = await Promise.resolve(
         onSubmit({
-          classId: resolvedSelectedClass?.id || selectedClassId || undefined,
-          courseName: finalCourseName || `Praktikum Kelas ${finalClassCode}`,
-          classCode: finalClassCode.trim() || 'A1',
+          classId: selectedClassId || undefined,
+          courseName: courseName.trim(),
+          classCode: classCode.trim() || 'A1',
           room: finalRoom,
           startTime: startTime.trim(),
           endTime: endTime.trim(),
           date: sessionDate.trim(),
           deliveryMode,
-          meetingLink:
-            deliveryMode === 'ONLINE'
-              ? meetingLink.trim() || undefined
-              : undefined,
+          meetingLink: meetingLink.trim() || undefined,
           description: description.trim() || undefined,
         })
       );
@@ -241,6 +231,38 @@ export function CreateSessionModal({
               </View>
             ) : null}
 
+            {/* Mata Kuliah */}
+            <View style={styles.fieldGroup}>
+              <AppText variant="label" style={styles.fieldLabel}>
+                MATA KULIAH *
+              </AppText>
+              <TextInput
+                style={styles.input}
+                placeholder="Contoh: Pengembangan Platform Khusus"
+                placeholderTextColor={Colors.textLight}
+                value={courseName}
+                onChangeText={(text) => {
+                  setCourseName(text);
+                  if (error) setError(null);
+                }}
+              />
+              {/* Dropdown 12 Mata Kuliah Resmi */}
+              <SearchablePicker
+                presentation="inline"
+                placeholder="Pilih cepat dari 12 mata kuliah resmi..."
+                searchPlaceholder="Cari mata kuliah..."
+                value={courseName}
+                options={OFFICIAL_COURSES.map((course) => ({
+                  value: course,
+                  label: course,
+                }))}
+                onSelect={(val) => {
+                  setCourseName(val);
+                  if (error) setError(null);
+                }}
+              />
+            </View>
+
             {/* Kelas Praktikum */}
             <View style={styles.fieldGroup}>
               <AppText variant="label" style={styles.fieldLabel}>
@@ -249,7 +271,10 @@ export function CreateSessionModal({
               <View style={styles.chipsWrap}>
                 {classObjects && classObjects.length > 0
                   ? classObjects.map((cls) => {
-                      const isSelected = resolvedSelectedClass?.id === cls.id;
+                      const isSelected =
+                        selectedClassId === cls.id ||
+                        (!selectedClassId &&
+                          classCode.toUpperCase() === cls.classCode.toUpperCase());
                       return (
                         <Pressable
                           key={cls.id}
@@ -257,7 +282,8 @@ export function CreateSessionModal({
                           onPress={() => {
                             setSelectedClassId(cls.id);
                             setSelectedClassCode(cls.classCode);
-                            if (cls.room && deliveryMode === 'OFFLINE' && !room.trim()) {
+                            if (cls.courseName) setCourseName(cls.courseName);
+                            if (cls.room && deliveryMode === 'OFFLINE') {
                               setRoom(cls.room);
                             }
                             if (error) setError(null);
@@ -407,26 +433,37 @@ export function CreateSessionModal({
               )}
             </View>
 
-            {/* Kolom Link Pertemuan (Hanya muncul saat memilih metode Online / Daring) */}
-            {deliveryMode === 'ONLINE' ? (
-              <View style={styles.fieldGroup}>
-                <AppText variant="label" style={styles.fieldLabel}>
-                  LINK PERTEMUAN PRAKTIKUM (MEET/ZOOM) *
+            {/* Kolom Link Praktikum (Wajib jika Online, atau Link Tambahan jika Offline) */}
+            <View style={styles.fieldGroup}>
+              <View style={styles.labelRow}>
+                <AppText variant="label" style={[styles.fieldLabel, styles.flexLabel]}>
+                  {deliveryMode === 'ONLINE'
+                    ? 'LINK PERTEMUAN PRAKTIKUM (MEET/ZOOM) *'
+                    : 'LINK / TAUTAN PRAKTIKUM'}
                 </AppText>
-                <TextInput
-                  style={styles.input}
-                  placeholder="https://meet.google.com/xyz-abcd-efg atau link Zoom"
-                  placeholderTextColor={Colors.textLight}
-                  value={meetingLink}
-                  autoCapitalize="none"
-                  keyboardType="url"
-                  onChangeText={(text) => {
-                    setMeetingLink(text);
-                    if (error) setError(null);
-                  }}
-                />
+                {deliveryMode === 'OFFLINE' && (
+                  <AppText variant="caption" color={Colors.textMuted}>
+                    (Opsional)
+                  </AppText>
+                )}
               </View>
-            ) : null}
+              <TextInput
+                style={styles.input}
+                placeholder={
+                  deliveryMode === 'ONLINE'
+                    ? 'https://meet.google.com/xyz-abcd-efg atau link Zoom'
+                    : 'https://... (Link modul/lokasi/meeting opsional)'
+                }
+                placeholderTextColor={Colors.textLight}
+                value={meetingLink}
+                autoCapitalize="none"
+                keyboardType="url"
+                onChangeText={(text) => {
+                  setMeetingLink(text);
+                  if (error) setError(null);
+                }}
+              />
+            </View>
 
             {/* Tanggal Praktikum */}
             <View style={styles.fieldGroup}>

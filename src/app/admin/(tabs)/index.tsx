@@ -20,7 +20,6 @@ import { BoxIcon } from '@/components/ui/Icon';
 import { LiveClock } from '@/components/ui/LiveClock';
 import { Screen } from '@/components/ui/Screen';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
-import { AdminInterfaceControlPanel } from '@/features/role/components/AdminInterfaceControlPanel';
 import {
   reviewSessionRequest,
   subscribeSessionRequests,
@@ -117,27 +116,6 @@ export default function AdminSessionRequestsScreen() {
 
       {/* Live Real-time Clock */}
       <LiveClock variant="light" />
-
-      {/* Kendali Interface Semester Ganjil vs Genap (Admin) */}
-      <AdminInterfaceControlPanel
-        adminName={currentUser.name || 'Administrator Sistem'}
-        onPeriodChanged={(message) =>
-          setFeedback({
-            visible: true,
-            type: 'success',
-            title: 'Interface Diperbarui',
-            message,
-          })
-        }
-        onError={(message) =>
-          setFeedback({
-            visible: true,
-            type: 'error',
-            title: 'Gagal Mengubah Interface',
-            message,
-          })
-        }
-      />
 
       {/* Filter Tabs */}
       <ScrollView

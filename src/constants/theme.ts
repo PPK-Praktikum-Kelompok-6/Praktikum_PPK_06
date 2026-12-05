@@ -77,14 +77,6 @@ export const Colors = {
   tabBarInactiveBg: 'rgba(255, 255, 255, 0.60)',
   tabBarActiveTint: '#FFFFFF',
   tabBarInactiveTint: '#475569',
-
-  // Interface Periode Semester Genap (Februari - Juni, Emerald/Teal)
-  genapPrimary: '#0D9488',
-  genapDark: '#0F766E',
-  genapBg: '#F0FDFA',
-  genapBorder: '#99F6E4',
-  genapHeroGradient:
-    'radial-gradient(circle at 14% 12%, rgba(153, 246, 228, 0.45) 0%, rgba(45, 212, 191, 0.25) 34%, rgba(13, 148, 136, 0.14) 60%, rgba(15, 23, 42, 0) 84%), linear-gradient(135deg, #0F766E 0%, #115E59 52%, #0F172A 100%)',
 } as const;
 
 export const Typography = {

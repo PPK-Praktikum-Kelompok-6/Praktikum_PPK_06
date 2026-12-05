@@ -25,13 +25,9 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   identifier: string; // NIM, Kode Asisten, atau Kode Admin
-  semester?: number;
   enrolledClasses?: string[];
-  managedLabIds?: string[];
-  managedLabs?: string[];
   approvalStatus?: ApprovalStatus;
   requestedClass?: string;
-  demoPassword?: string;
 }
 
 export type AuthChangeListener = (user: AuthUser | null) => void;
@@ -46,17 +42,18 @@ export function normalizeUserRole(
   email?: string
 ): UserRole {
   const r = (role || '').trim().toUpperCase();
-  if (r === 'ADMIN') return 'ADMIN';
-  if (r === 'ASLAB') return 'ASLAB';
+  if (r === 'ADMIN' || r === 'ASLAB') return 'ASLAB';
   if (r === 'ASSISTANT' || r === 'ASPRAK') return 'ASSISTANT';
   if (r === 'STUDENT' || r === 'PRAKTIKAN') return 'STUDENT';
 
   const idf = (identifier || '').trim().toUpperCase();
   const em = (email || '').trim().toLowerCase();
-  if (idf.startsWith('ADM-') || em === 'admin@praktikum.ac.id') {
-    return 'ADMIN';
-  }
-  if (idf.startsWith('ASL-') || em === 'aslab@praktikum.ac.id') {
+  if (
+    idf.startsWith('ADM-') ||
+    idf.startsWith('ASL-') ||
+    em === 'admin@praktikum.ac.id' ||
+    em === 'aslab@praktikum.ac.id'
+  ) {
     return 'ASLAB';
   }
   if (idf.startsWith('AST-')) {
@@ -69,9 +66,9 @@ const DEFAULT_DEMO_ACCOUNTS: LocalAccountRecord[] = [
   {
     uid: 'XrAUkALRqxeKOSjBxpgCDCGQ4Bn2',
     email: 'admin@praktikum.ac.id',
-    name: 'Administrator Sistem',
-    role: 'ADMIN',
-    identifier: 'ADM-01',
+    name: 'Aslab PPK',
+    role: 'ASLAB',
+    identifier: 'ASL-00',
     password: 'password123',
     approvalStatus: 'APPROVED',
   },
@@ -191,26 +188,6 @@ export function getDemoAccounts(): (AuthUser & { demoPassword: string })[] {
 }
 
 /**
- * Mengembalikan kata sandi yang diketahui (dari cache sesi lokal atau akun uji bawaan) untuk email tertentu.
- */
-export function getKnownPasswordForEmail(email?: string): string | null {
-  const normalized = (email || '').trim().toLowerCase();
-  if (!normalized) return null;
-
-  const cached = localAccountsStore.find(
-    (acc) => acc.email.trim().toLowerCase() === normalized
-  );
-  if (cached?.password) {
-    return cached.password;
-  }
-
-  const demo = DEFAULT_DEMO_ACCOUNTS.find(
-    (acc) => acc.email.trim().toLowerCase() === normalized
-  );
-  return demo?.password ?? null;
-}
-
-/**
  * Mengambil pengguna yang sedang login saat ini.
  */
 export function getCurrentUser(): AuthUser | null {
@@ -307,7 +284,6 @@ export async function getUserProfile(uid: string): Promise<AuthUser | null> {
           enrolledClasses: data.enrolledClasses,
           approvalStatus: data.approvalStatus || 'APPROVED',
           requestedClass: data.requestedClass,
-          demoPassword: data.demoPassword,
         };
       }
     } catch {
@@ -432,7 +408,6 @@ export async function signUpUser(
       approvalStatus: newAuthUser.approvalStatus,
       requestedClass: newAuthUser.requestedClass || null,
       enrolledClasses: newAuthUser.enrolledClasses ?? [],
-      demoPassword: password,
       createdAt: new Date().toISOString(),
     });
 
@@ -544,15 +519,6 @@ export async function signInUser(
     if (resolvedUser.approvalStatus === 'REJECTED') {
       await signOutUser();
       throw new Error('Pendaftaran akun Anda ditolak oleh pengelola lab.');
-    }
-
-    if (profile && profile.demoPassword !== password) {
-      setDoc(
-        doc(db, 'users', resolvedUser.uid),
-        { demoPassword: password },
-        { merge: true }
-      ).catch(() => {});
-      resolvedUser.demoPassword = password;
     }
 
     currentAuthUser = resolvedUser;

@@ -23,7 +23,6 @@ import { useCurrentUser } from '@/store/hooks';
 import { FineRecord, PaymentTransaction } from '@/types/fine';
 import { formatDateIndonesian, formatTime } from '@/utils/formatTime';
 import { formatRupiah } from '@/utils/lateness';
-import { safeBack } from '@/utils/navigation';
 
 /**
  * Halaman Checkout Pembayaran Denda via Midtrans Sandbox (SRS-S4-05).
@@ -112,7 +111,7 @@ export default function StudentPaymentCheckoutScreen() {
       <Screen>
         <View style={styles.topNav}>
           <Pressable
-            onPress={() => safeBack('/student/fines')}
+            onPress={() => router.back()}
             style={styles.backBtn}
             accessibilityRole="button"
             accessibilityLabel="Kembali"
@@ -138,7 +137,7 @@ export default function StudentPaymentCheckoutScreen() {
         {/* Top Nav */}
         <View style={styles.topNav}>
           <Pressable
-            onPress={() => safeBack('/student/fines')}
+            onPress={() => router.back()}
             style={styles.backBtn}
             accessibilityRole="button"
             accessibilityLabel="Kembali"
