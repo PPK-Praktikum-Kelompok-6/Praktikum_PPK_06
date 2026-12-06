@@ -22,6 +22,23 @@ export function getPaymentApiBaseUrl(): string {
   return DEFAULT_PAYMENT_API_URL;
 }
 
+async function parseJsonSafely<T>(response: Response, baseUrl: string): Promise<T> {
+  const rawText = await response.text();
+  try {
+    return JSON.parse(rawText) as T;
+  } catch {
+    const trimmed = rawText.trim();
+    if (trimmed.startsWith('Tunnel ') || trimmed.startsWith('<')) {
+      throw new Error(
+        `Server pembayaran (${baseUrl}) tidak merespons JSON (tunnel ngrok offline atau terhalang halaman peringatan). Pastikan backend & ngrok sedang berjalan.`
+      );
+    }
+    throw new Error(
+      `Respons server pembayaran tidak valid (HTTP ${response.status}): ${trimmed.slice(0, 80)}`
+    );
+  }
+}
+
 /**
  * Memanggil backend server (`POST /api/payments/create`) untuk membuat transaksi
  * Midtrans Snap Sandbox tanpa pernah menyimpan MIDTRANS_SERVER_KEY di client (SRS-S4-05).
@@ -54,11 +71,11 @@ export async function createPaymentTransaction(
       body: JSON.stringify({ fineId, studentId }),
     });
 
-    const data = (await response.json()) as {
+    const data = await parseJsonSafely<{
       success?: boolean;
       message?: string;
       payment?: PaymentTransaction;
-    };
+    }>(response, baseUrl);
 
     if (!response.ok || !data.success || !data.payment) {
       return {
@@ -108,10 +125,10 @@ export async function syncPaymentStatus(
         },
       }
     );
-    const data = (await response.json()) as {
+    const data = await parseJsonSafely<{
       success?: boolean;
       message?: string;
-    };
+    }>(response, baseUrl);
     return {
       success: Boolean(response.ok && data.success),
       message:

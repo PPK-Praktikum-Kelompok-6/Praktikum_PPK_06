@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
@@ -54,7 +54,29 @@ export function FloatingTabBar({
   const { periodTheme } = useAcademicPeriod();
   const bottomOffset = Math.max(insets.bottom, Spacing.md);
   const [activeTooltipKey, setActiveTooltipKey] = useState<string | null>(null);
+  const [reduceTransparency, setReduceTransparency] = useState(false);
   const suppressNextPressRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceTransparencyEnabled?.()
+      .then((enabled) => {
+        if (mounted) setReduceTransparency(Boolean(enabled));
+      })
+      .catch(() => {});
+
+    const subscription = AccessibilityInfo.addEventListener?.(
+      'reduceTransparencyChanged',
+      (enabled: boolean) => {
+        setReduceTransparency(Boolean(enabled));
+      }
+    );
+
+    return () => {
+      mounted = false;
+      subscription?.remove?.();
+    };
+  }, []);
 
   const showTooltip = (key: string) => {
     setActiveTooltipKey(key);
@@ -91,10 +113,17 @@ export function FloatingTabBar({
         ) : null}
 
         <View style={styles.shadowContainer}>
-          <View pointerEvents="none" style={styles.blurBackdrop}>
-            <BlurView intensity={70} tint="light" style={styles.blurFill} />
-          </View>
-          <View style={styles.pillInner}>
+          {!reduceTransparency ? (
+            <View pointerEvents="none" style={styles.blurBackdrop}>
+              <BlurView intensity={70} tint="light" style={styles.blurFill} />
+            </View>
+          ) : null}
+          <View
+            style={[
+              styles.pillInner,
+              reduceTransparency && styles.pillInnerSolid,
+            ]}
+          >
             {state.routes.map((route, index) => {
               const { options } = descriptors[route.key];
               const focused = state.index === index;
@@ -147,8 +176,8 @@ export function FloatingTabBar({
                   {isTooltipVisible ? <FloatingTooltip label={menuTitle} /> : null}
                   <Pressable
                     hitSlop={4}
-                    accessibilityRole="button"
-                    accessibilityState={focused ? { selected: true } : {}}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: focused }}
                     accessibilityLabel={
                       options.tabBarAccessibilityLabel ??
                       options.title ??
@@ -169,6 +198,8 @@ export function FloatingTabBar({
                             styles.circleActive,
                             { backgroundColor: periodTheme.accentColor },
                           ]
+                        : reduceTransparency
+                        ? styles.circleInactiveSolid
                         : styles.circleInactive,
                       pressed && styles.circlePressed,
                     ]}
@@ -297,6 +328,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: Colors.tabBarBorder,
   },
+  pillInnerSolid: {
+    backgroundColor: Colors.surface,
+    borderColor: Colors.border,
+  },
   circle: {
     width: 44,
     height: 44,
@@ -312,6 +347,10 @@ const styles = StyleSheet.create({
   circleInactive: {
     backgroundColor: Colors.tabBarInactiveBg,
     borderColor: Colors.glassBorder,
+  },
+  circleInactiveSolid: {
+    backgroundColor: Colors.surfaceSecondary,
+    borderColor: Colors.border,
   },
   circlePressed: {
     opacity: 0.85,

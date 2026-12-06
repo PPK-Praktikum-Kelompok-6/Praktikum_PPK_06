@@ -129,11 +129,17 @@ const styles = StyleSheet.create({
     opacity: 0.12,
   },
   scrollContent: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.md,
   },
   staticContent: {
     flex: 1,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.md,
   },

@@ -1,19 +1,22 @@
 import { Href, router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AcademicPeriodBanner } from '@/components/ui/AcademicPeriodBanner';
 import { AppText } from '@/components/ui/AppText';
+import { Card } from '@/components/ui/Card';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
-import { Icon } from '@/components/ui/Icon';
+import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { LiveClock } from '@/components/ui/LiveClock';
 import { Screen } from '@/components/ui/Screen';
 import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CreateSessionModal } from '@/features/sessions/components/CreateSessionModal';
+import { SessionCalendarModal } from '@/features/sessions/components/SessionCalendarModal';
 import { SessionCard } from '@/features/sessions/components/SessionCard';
+import { StatusBadge } from '@/features/sessions/components/StatusBadge';
 import { subscribeAllClasses } from '@/services/admin';
 import {
   createSession,
@@ -24,15 +27,13 @@ import { useCurrentUser, useSessions } from '@/store/hooks';
 import {
   CreateSessionInput,
   PracticalSession,
-  SessionStatus,
 } from '@/types/attendance';
-
-type FilterOption = 'ALL' | SessionStatus;
+import { formatDateIndonesian } from '@/utils/formatTime';
 
 export default function AssistantScheduleRoute() {
   const { currentUser } = useCurrentUser();
   const { sessions, addSession } = useSessions();
-  const [activeFilter, setActiveFilter] = useState<FilterOption>('ALL');
+  const [calendarVisible, setCalendarVisible] = useState(false);
   const [selectedClassTab, setSelectedClassTab] = useState<string>('ALL');
   const [firestoreSessions, setFirestoreSessions] = useState<PracticalSession[]>([]);
   const [assignedClasses, setAssignedClasses] = useState<PracticalClass[]>([]);
@@ -218,10 +219,11 @@ export default function AssistantScheduleRoute() {
     return (s.classCode || '').toUpperCase() === selectedClassTab.toUpperCase();
   });
 
-  const displayedSessions = classFilteredSessions.filter((s) => {
-    if (activeFilter === 'ALL') return true;
-    return s.status === activeFilter;
-  });
+  const activeSession = classFilteredSessions.find((s) => s.status === 'OPEN');
+  const upcomingSpotlight = classFilteredSessions
+    .filter((s) => s.status === 'NOT_STARTED' && s.id !== activeSession?.id)
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+    .slice(0, 3);
 
   const displayedClasses = classesExpanded
     ? assignedClasses
@@ -351,85 +353,146 @@ export default function AssistantScheduleRoute() {
         />
       </View>
 
-      {/* Filter Status Sesi */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterScroll}
-        contentContainerStyle={styles.filterScrollContent}
-      >
-        {(
-          [
-            { key: 'ALL', label: 'Semua' },
-            { key: 'OPEN', label: 'Dibuka' },
-            { key: 'NOT_STARTED', label: 'Belum Mulai' },
-            { key: 'CLOSED', label: 'Ditutup' },
-          ] as const
-        ).map((item) => {
-          const isActive = activeFilter === item.key;
-          return (
-            <Pressable
-              key={item.key}
-              style={[styles.filterChip, isActive && styles.filterChipActive]}
-              onPress={() => setActiveFilter(item.key)}
-            >
-              <AppText
-                variant="caption"
-                weight={isActive ? 'semibold' : 'regular'}
-                color={isActive ? Colors.textWhite : Colors.textSecondary}
-              >
-                {item.label}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {/* Section Header with Add Practical Button */}
+      {/* Section Header with Calendar & Add Practical Button */}
       <View style={styles.sectionHeader}>
         <View style={styles.sectionTitleGroup}>
-          <AppText variant="title">Daftar Sesi Praktikum</AppText>
+          <AppText variant="title">Jadwal Sesi Praktikum</AppText>
           <AppText variant="caption" color={Colors.textMuted}>
-            {displayedSessions.length} Sesi Terdaftar
+            {classFilteredSessions.length} Sesi Terdaftar
           </AppText>
         </View>
 
-        <CustomButton
-          title="Tambah Sesi"
-          size="sm"
-          variant="primary"
-          fullWidth={false}
-          style={styles.addButton}
-          icon={<Icon name="add" size={16} color={Colors.textWhite} />}
-          onPress={() => setCreateModalVisible(true)}
-        />
+        <View style={styles.headerActionsRow}>
+          <Pressable
+            onPress={() => setCalendarVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Buka kalender sesi asprak"
+            style={({ pressed }) => [
+              styles.calendarBtn,
+              pressed && styles.actionPressed,
+            ]}
+          >
+            <BoxIcon name="calendar" size={16} color={Colors.primaryDark} />
+            <AppText variant="caption" weight="bold" color={Colors.primaryDark}>
+              Kalender
+            </AppText>
+          </Pressable>
+
+          <CustomButton
+            title="Tambah Sesi"
+            size="sm"
+            variant="primary"
+            fullWidth={false}
+            style={styles.addButton}
+            icon={<Icon name="add" size={16} color={Colors.textWhite} />}
+            onPress={() => setCreateModalVisible(true)}
+          />
+        </View>
       </View>
 
-      {/* Session List / Empty State */}
-      {displayedSessions.length === 0 ? (
+      {/* Spotlight Sesi Berlangsung + Kartu Jadwal Mendatang & Kalender */}
+      {classFilteredSessions.length === 0 ? (
         <EmptyState
           title="Tidak Ada Sesi"
-          message={
-            activeFilter === 'ALL'
-              ? 'Belum ada jadwal sesi praktikum pada kelas yang Anda ampu.'
-              : 'Tidak ada sesi praktikum dengan status ini.'
-          }
+          message="Belum ada jadwal sesi praktikum pada kelas yang Anda ampu."
           iconName="calendar-outline"
           actionLabel="Tambah Sesi Praktikum Baru"
           onAction={() => setCreateModalVisible(true)}
         />
       ) : (
-        <View>
-          {displayedSessions.map((session) => (
+        <View style={styles.scheduleStack}>
+          {activeSession ? (
             <SessionCard
-              key={session.id}
-              session={session}
-              variant={session.status === 'OPEN' ? 'hero' : 'default'}
+              session={activeSession}
+              variant="hero"
               actionLabel="Kelola Sesi"
               actionIcon="arrow-forward"
-              onPress={() => handleOpenDetail(session.id)}
+              onPress={() => handleOpenDetail(activeSession.id)}
             />
-          ))}
+          ) : null}
+
+          <Card variant="default" padding="md" style={styles.scheduleCard}>
+            <View style={styles.scheduleHeader}>
+              <View style={styles.scheduleTitleCol}>
+                <AppText variant="bodySm" weight="bold">
+                  Jadwal Mendatang
+                </AppText>
+                <AppText variant="caption" color={Colors.textMuted}>
+                  {upcomingSpotlight.length > 0
+                    ? `${upcomingSpotlight.length} jadwal terdekat`
+                    : 'Sesi selesai tersimpan di Kalender'}
+                </AppText>
+              </View>
+              <Pressable
+                onPress={() => setCalendarVisible(true)}
+                style={({ pressed }) => [
+                  styles.calendarTriggerLink,
+                  pressed && styles.actionPressed,
+                ]}
+              >
+                <AppText variant="caption" weight="bold" color={Colors.primary}>
+                  Semua ({classFilteredSessions.length})
+                </AppText>
+                <Icon name="chevron-forward" size={14} color={Colors.primary} />
+              </Pressable>
+            </View>
+
+            {upcomingSpotlight.length === 0 ? (
+              <View style={styles.emptySpotlight}>
+                <AppText variant="bodySm" color={Colors.textMuted} align="center">
+                  Tidak ada sesi mendatang terjadwal. Ketuk Kalender untuk mengelola {classFilteredSessions.length} sesi lainnya.
+                </AppText>
+                <CustomButton
+                  title={`Buka Kalender (${classFilteredSessions.length} Sesi)`}
+                  variant="outline"
+                  size="sm"
+                  icon={<BoxIcon name="calendar" size={15} color={Colors.primary} />}
+                  onPress={() => setCalendarVisible(true)}
+                />
+              </View>
+            ) : (
+              <View style={styles.spotlightList}>
+                {upcomingSpotlight.map((session, idx) => (
+                  <Pressable
+                    key={session.id}
+                    onPress={() => handleOpenDetail(session.id)}
+                    style={({ pressed }) => [
+                      styles.spotlightRow,
+                      idx > 0 && styles.spotlightRowDivider,
+                      pressed && styles.actionPressed,
+                    ]}
+                  >
+                    <View style={styles.spotlightInfo}>
+                      <AppText variant="bodySm" weight="bold" numberOfLines={1}>
+                        {session.courseName} (Kelas {session.classCode})
+                      </AppText>
+                      <AppText variant="caption" color={Colors.textSecondary}>
+                        {formatDateIndonesian(session.date)} • {session.timeSlot}
+                      </AppText>
+                      <AppText variant="caption" color={Colors.textMuted}>
+                        {session.deliveryMode === 'ONLINE'
+                          ? 'Daring (Online)'
+                          : session.room}
+                      </AppText>
+                    </View>
+                    <View style={styles.spotlightRight}>
+                      <StatusBadge status={session.status} size="sm" />
+                      <Icon name="chevron-forward" size={16} color={Colors.textMuted} />
+                    </View>
+                  </Pressable>
+                ))}
+
+                <Pressable
+                  onPress={() => setCalendarVisible(true)}
+                  style={styles.calendarFooterLink}
+                >
+                  <AppText variant="caption" weight="bold" color={Colors.primary}>
+                    Lihat semua {classFilteredSessions.length} sesi di Kalender →
+                  </AppText>
+                </Pressable>
+              </View>
+            )}
+          </Card>
         </View>
       )}
 
@@ -464,6 +527,16 @@ export default function AssistantScheduleRoute() {
         onClose={() =>
           setFeedbackState((prev) => ({ ...prev, visible: false }))
         }
+      />
+
+      {/* Kalender Bulanan Sesi Asprak */}
+      <SessionCalendarModal
+        visible={calendarVisible}
+        title="Kalender Sesi Asprak"
+        sessions={classFilteredSessions}
+        onClose={() => setCalendarVisible(false)}
+        onSelectSession={(s) => handleOpenDetail(s.id)}
+        actionLabel="Kelola Sesi"
       />
     </Screen>
   );
@@ -538,36 +611,95 @@ const styles = StyleSheet.create({
   classSelectorWrap: {
     marginBottom: Spacing.md,
   },
-  filterScroll: {
-    marginBottom: Spacing.lg,
-  },
-  filterScrollContent: {
-    flexDirection: 'row',
-    gap: Spacing.xs,
-  },
-  filterChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceSecondary,
-  },
-  filterChipActive: {
-    backgroundColor: Colors.primary,
-  },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.sm,
+    gap: Spacing.sm,
   },
   sectionTitleGroup: {
     flex: 1,
-    marginRight: Spacing.sm,
+    marginRight: Spacing.xs,
+  },
+  headerActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  calendarBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.primaryBg,
+    borderWidth: 1,
+    borderColor: Colors.primaryBorder,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.sm + 2,
+    minHeight: 36,
+  },
+  actionPressed: {
+    opacity: 0.8,
   },
   addButton: {
     flexShrink: 0,
   },
   periodBanner: {
     marginBottom: Spacing.sm,
+  },
+  scheduleStack: {
+    gap: Spacing.sm,
+  },
+  scheduleCard: {
+    gap: Spacing.sm,
+  },
+  scheduleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  scheduleTitleCol: {
+    flex: 1,
+    gap: 2,
+  },
+  calendarTriggerLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  emptySpotlight: {
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.sm,
+  },
+  spotlightList: {
+    gap: Spacing.xs,
+  },
+  spotlightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xs + 2,
+  },
+  spotlightRowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
+  },
+  spotlightInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  spotlightRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  calendarFooterLink: {
+    alignItems: 'center',
+    paddingTop: Spacing.xs + 2,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
   },
 });

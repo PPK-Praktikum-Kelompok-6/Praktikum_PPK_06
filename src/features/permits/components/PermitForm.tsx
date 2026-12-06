@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import React, { useMemo, useState } from 'react';
 import {
   FlatList,
@@ -18,6 +19,7 @@ import { Card } from '@/components/ui/Card';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { AttachmentPreviewModal } from '@/features/permits/components/AttachmentPreviewModal';
 import { PracticalSession } from '@/types/attendance';
 import { PermitAttachment } from '@/types/permit';
 import { formatDateIndonesian } from '@/utils/formatTime';
@@ -43,6 +45,7 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
   const [courseFilter, setCourseFilter] = useState<string>('ALL');
   const [reason, setReason] = useState('');
   const [attachment, setAttachment] = useState<PermitAttachment | null>(null);
+  const [previewVisible, setPreviewVisible] = useState(false);
   const [pickingFile, setPickingFile] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -93,15 +96,38 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
       }
 
       const asset = result.assets[0];
-      const MAX_SIZE = 3 * 1024 * 1024; // Maksimal 3 MB (3,145,728 bytes)
+      const MAX_SIZE = 700 * 1024; // Maksimal 700 KB agar aman disimpan base64 di dokumen Firestore (< 1 MB)
       const fileSize = asset.size ?? 0;
 
       if (fileSize > MAX_SIZE) {
-        const sizeMB = (fileSize / (1024 * 1024)).toFixed(2);
+        const sizeKB = Math.round(fileSize / 1024);
         setErrorMessage(
-          `Ukuran file maksimal 3 MB. File "${asset.name}" yang Anda pilih berukuran ${sizeMB} MB.`
+          `Ukuran berkas maksimal 700 KB agar bisa dibuka oleh asisten di perangkat lain. File "${asset.name}" berukuran ${sizeKB} KB.`
         );
         return;
+      }
+
+      let base64Data: string | undefined;
+      try {
+        if (Platform.OS === 'web') {
+          const resp = await fetch(asset.uri);
+          const blob = await resp.blob();
+          base64Data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const raw = typeof reader.result === 'string' ? reader.result : '';
+              const commaIndex = raw.indexOf(',');
+              resolve(commaIndex >= 0 ? raw.slice(commaIndex + 1) : '');
+            };
+            reader.onerror = () => reject(new Error('Gagal membaca file'));
+            reader.readAsDataURL(blob);
+          });
+        } else {
+          const localFile = new File(asset.uri);
+          base64Data = await localFile.base64();
+        }
+      } catch {
+        base64Data = undefined;
       }
 
       setAttachment({
@@ -109,6 +135,7 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
         size: fileSize,
         mimeType: asset.mimeType || 'application/octet-stream',
         uri: asset.uri,
+        ...(base64Data ? { base64: base64Data } : {}),
       });
     } catch (err: any) {
       setErrorMessage('Gagal memilih file dokumen: ' + (err?.message || 'Error'));
@@ -252,7 +279,7 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
         />
       </View>
 
-      {/* Kolom Lampiran Dokumen Bukti (Maks. 3 MB) */}
+      {/* Kolom Lampiran Dokumen Bukti (Maks. 700 KB agar dapat dilihat lintas perangkat) */}
       <View style={styles.field}>
         <AppText variant="label" weight="semibold" style={styles.label}>
           Lampiran Bukti (Opsional)
@@ -260,7 +287,15 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
 
         {attachment ? (
           <View style={styles.attachedCard}>
-            <View style={styles.attachedLeft}>
+            <Pressable
+              onPress={() => setPreviewVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Lihat pratinjau ${attachment.name}`}
+              style={({ pressed }) => [
+                styles.attachedLeft,
+                pressed && styles.selectorPressed,
+              ]}
+            >
               <View style={styles.attachedIconWrap}>
                 <Icon
                   name={attachment.mimeType.includes('pdf') ? 'document-text' : 'image'}
@@ -272,11 +307,11 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
                 <AppText variant="bodySm" weight="semibold" numberOfLines={1}>
                   {attachment.name}
                 </AppText>
-                <AppText variant="caption" color={Colors.textMuted}>
-                  {(attachment.size / 1024).toFixed(1)} KB • Berkas Terlampir
+                <AppText variant="caption" color={Colors.primary}>
+                  {(attachment.size / 1024).toFixed(1)} KB • Ketuk untuk lihat pratinjau
                 </AppText>
               </View>
-            </View>
+            </Pressable>
             <Pressable
               hitSlop={8}
               onPress={handleRemoveAttachment}
@@ -292,6 +327,9 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
             style={styles.pickFileBox}
             onPress={handlePickDocument}
             disabled={pickingFile}
+            accessibilityRole="button"
+            accessibilityLabel="Unggah surat dokter atau bukti izin"
+            accessibilityState={{ disabled: pickingFile }}
           >
             <View style={styles.pickIconCircle}>
               <Icon name="attach" size={18} color={Colors.primary} />
@@ -301,7 +339,7 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
                 {pickingFile ? 'Membuka File Picker...' : 'Unggah Surat Dokter / Bukti Izin'}
               </AppText>
               <AppText variant="caption" color={Colors.textMuted}>
-                Format: PDF, JPG, JPEG, PNG • Maks. 3 MB
+                Format: PDF, JPG, JPEG, PNG • Maks. 700 KB
               </AppText>
             </View>
           </Pressable>
@@ -318,8 +356,16 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
         </View>
       )}
 
+      <View style={styles.aiDisclosureRow}>
+        <Icon name="sparkles-outline" size={14} color={Colors.primary} />
+        <AppText variant="caption" color={Colors.textMuted} style={styles.aiDisclosureText}>
+          Alasan ketidakhadiran akan diringkas otomatis untuk membantu peninjauan. Keputusan akhir tetap dilakukan oleh Asprak.
+        </AppText>
+      </View>
+
       <CustomButton
-        title={isLoading ? 'Menganalisis & Mengirim...' : 'Kirim Permohonan Izin'}
+        title="Kirim Permohonan Izin"
+        loadingLabel="Menganalisis alasan & mengirim..."
         variant="primary"
         size="md"
         loading={isLoading}
@@ -532,6 +578,12 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
           </KeyboardAvoidingView>
         </View>
       </Modal>
+
+      <AttachmentPreviewModal
+        visible={previewVisible}
+        attachment={attachment}
+        onClose={() => setPreviewVisible(false)}
+      />
     </Card>
   );
 }
@@ -695,6 +747,21 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   errorText: {
+    flex: 1,
+  },
+  aiDisclosureRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.xs,
+    backgroundColor: Colors.primaryGhost,
+    borderWidth: 1,
+    borderColor: Colors.primaryBorder,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs + 2,
+    marginBottom: Spacing.xs,
+  },
+  aiDisclosureText: {
     flex: 1,
   },
   submitBtn: {

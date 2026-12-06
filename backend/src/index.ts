@@ -109,7 +109,14 @@ app.post('/api/payments/create', async (req, res) => {
       return;
     }
 
-    const orderId = `PAY-${fineId}-${Date.now()}`;
+    // Midtrans membatasi panjang order_id maksimal 50 karakter.
+    // Gunakan hash pendek dari fineId + timestamp (28 karakter) agar selalu unik & aman.
+    const shortFineHash = crypto
+      .createHash('sha1')
+      .update(fineId)
+      .digest('hex')
+      .slice(0, 10);
+    const orderId = `PAY-${shortFineHash}-${Date.now()}`;
     const snap = await createMidtransSnapTransaction({
       orderId,
       grossAmount: fine.amount,
@@ -193,14 +200,14 @@ app.post('/api/payments/sync/:orderId', async (req, res) => {
     }
 
     const midtransStatus = await getMidtransTransactionStatus(orderId);
-    const computedSig =
-      midtransStatus.signature_key ||
-      crypto
-        .createHash('sha512')
-        .update(
-          `${midtransStatus.order_id}${midtransStatus.status_code}${midtransStatus.gross_amount}${serverKey}`
-        )
-        .digest('hex');
+    // Karena data sudah diambil langsung via HTTPS server-to-server dari Midtrans Status API
+    // menggunakan MIDTRANS_SERVER_KEY, hitung signature internal untuk diteruskan ke handler.
+    const computedSig = crypto
+      .createHash('sha512')
+      .update(
+        `${midtransStatus.order_id}${midtransStatus.status_code}${midtransStatus.gross_amount}${serverKey}`
+      )
+      .digest('hex');
 
     const result = await handleMidtransWebhook(db, {
       order_id: midtransStatus.order_id,

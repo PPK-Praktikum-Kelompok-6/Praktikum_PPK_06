@@ -78,12 +78,12 @@ export function resolveSessionStartIso(
     timeSlot?: string;
   }
 ): string {
+  if (session.openedAt && !Number.isNaN(new Date(session.openedAt).getTime())) {
+    return new Date(session.openedAt).toISOString();
+  }
   const range = getSessionDateRange(session as PracticalSession);
   if (range) {
     return range.start.toISOString();
-  }
-  if (session.openedAt && !Number.isNaN(new Date(session.openedAt).getTime())) {
-    return new Date(session.openedAt).toISOString();
   }
   return new Date().toISOString();
 }

@@ -103,6 +103,9 @@ export function SearchablePicker({
       <Pressable
         key={item.value}
         onPress={() => handlePick(item.value)}
+        accessibilityRole="button"
+        accessibilityLabel={item.subtitle ? `${item.label}, ${item.subtitle}` : item.label}
+        accessibilityState={{ selected: isSelected }}
         style={({ pressed }) => [
           styles.optionRow,
           isSelected && styles.optionRowSelected,
@@ -162,6 +165,7 @@ export function SearchablePicker({
         }}
         accessibilityRole="button"
         accessibilityLabel={modalTitle || label || placeholder}
+        accessibilityState={{ expanded: open, disabled }}
         style={({ pressed }) => [
           variant === 'pill' ? styles.pillTrigger : styles.fieldTrigger,
           variant === 'pill' && active && styles.pillTriggerActive,
@@ -236,7 +240,12 @@ export function SearchablePicker({
                 autoCorrect={false}
               />
               {query.length > 0 ? (
-                <Pressable onPress={() => setQuery('')} hitSlop={8}>
+                <Pressable
+                  onPress={() => setQuery('')}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hapus kata kunci pencarian"
+                >
                   <Icon name="close-circle" size={16} color={Colors.textMuted} />
                 </Pressable>
               ) : null}
@@ -309,7 +318,12 @@ export function SearchablePicker({
                     autoCorrect={false}
                   />
                   {query.length > 0 ? (
-                    <Pressable onPress={() => setQuery('')} hitSlop={8}>
+                    <Pressable
+                      onPress={() => setQuery('')}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Hapus kata kunci pencarian"
+                    >
                       <Icon name="close-circle" size={18} color={Colors.textMuted} />
                     </Pressable>
                   ) : null}

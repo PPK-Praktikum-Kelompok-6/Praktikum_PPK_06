@@ -683,19 +683,30 @@ export async function updateSession(
 
   const prevSession = await getSessionDoc(sessionId);
 
+  const effectiveUpdates: Partial<PracticalSession> = { ...updates };
+  if (
+    effectiveUpdates.status === 'OPEN' &&
+    prevSession?.status !== 'OPEN' &&
+    !effectiveUpdates.openedAt
+  ) {
+    effectiveUpdates.openedAt = new Date().toISOString();
+  }
+
   if (isFirebaseConfigured) {
-    const cleanUpdates = sanitizeForFirestore(updates);
+    const cleanUpdates = sanitizeForFirestore(effectiveUpdates);
     delete cleanUpdates.id;
     await updateDoc(doc(db, 'sessions', sessionId), cleanUpdates);
   }
 
   localSessionsStore = localSessionsStore.map((session) =>
-    session.id === sessionId ? { ...session, ...updates, id: sessionId } : session
+    session.id === sessionId
+      ? { ...session, ...effectiveUpdates, id: sessionId }
+      : session
   );
   notifySessionListeners();
 
   const mergedSession: PracticalSession | undefined = prevSession
-    ? { ...prevSession, ...updates, id: sessionId }
+    ? { ...prevSession, ...effectiveUpdates, id: sessionId }
     : localSessionsStore.find((s) => s.id === sessionId);
 
   if (mergedSession) {
