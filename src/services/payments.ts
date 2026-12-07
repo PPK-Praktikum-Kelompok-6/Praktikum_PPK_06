@@ -107,7 +107,11 @@ export async function createPaymentTransaction(
  */
 export async function syncPaymentStatus(
   orderId: string
-): Promise<{ success: boolean; message: string }> {
+): Promise<{
+  success: boolean;
+  message: string;
+  transactionStatus?: string;
+}> {
   if (!orderId) {
     return { success: false, message: 'Order ID tidak valid.' };
   }
@@ -127,6 +131,7 @@ export async function syncPaymentStatus(
     const data = await parseJsonSafely<{
       success?: boolean;
       message?: string;
+      transactionStatus?: string;
     }>(response, baseUrl);
     return {
       success: Boolean(response.ok && data.success),
@@ -135,6 +140,7 @@ export async function syncPaymentStatus(
         (response.ok
           ? 'Status pembayaran berhasil disinkronkan.'
           : `Gagal memeriksa status (HTTP ${response.status}).`),
+      transactionStatus: data.transactionStatus,
     };
   } catch (err: any) {
     return {

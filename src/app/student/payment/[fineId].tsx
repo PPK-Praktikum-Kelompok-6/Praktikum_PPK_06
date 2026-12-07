@@ -1,7 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -23,12 +29,15 @@ import { useCurrentUser } from '@/store/hooks';
 import { FineRecord, PaymentTransaction } from '@/types/fine';
 import { formatDateIndonesian, formatTime } from '@/utils/formatTime';
 import { formatRupiah } from '@/utils/lateness';
-import { safeBack } from '@/utils/navigation';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const NativeWebView = Platform.OS !== 'web' ? require('react-native-webview').WebView : null;
 
 /**
  * Halaman Checkout Pembayaran Denda via Midtrans Sandbox (SRS-S4-05).
- * Client hanya meminta Snap URL dari backend (`POST /api/payments/create`) dan
- * mendengarkan hasil verifikasi webhook secara real-time dari Firestore.
+ * - Hanya 1 tombol aksi utama (anti-double payment & anti-hanging transaction).
+ * - Membuka Midtrans Snap di dalam In-App WebView Modal (APK/Native) dan otomatis
+ *   menyinkronkan status pembayaran saat selesai/ditutup.
  */
 export default function StudentPaymentCheckoutScreen() {
   const { fineId } = useLocalSearchParams<{ fineId: string }>();
@@ -40,7 +49,8 @@ export default function StudentPaymentCheckoutScreen() {
   const [activePayment, setActivePayment] = useState<PaymentTransaction | null>(
     null
   );
-  const [isCreating, setIsCreating] = useState(false);
+  const [snapModalUrl, setSnapModalUrl] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -64,20 +74,66 @@ export default function StudentPaymentCheckoutScreen() {
     return () => unsubPay();
   }, [paymentIdToWatch]);
 
+  // Auto-sync otomatis tiap 5 detik saat transaksi masih `pending`
+  // (agar begitu user klik Pay di Simulator VA/QRIS, status langsung berubah jadi LUNAS tanpa perlu tombol refresh)
+  useEffect(() => {
+    if (!activePayment?.id || activePayment.status !== 'pending') return;
+
+    const interval = setInterval(() => {
+      void syncPaymentStatus(activePayment.id);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [activePayment?.id, activePayment?.status]);
+
   const openSnapCheckout = async (redirectUrl: string) => {
-    if (Platform.OS === 'web') {
+    if (Platform.OS === 'web' || !NativeWebView) {
       await Linking.openURL(redirectUrl);
       return;
     }
-    await WebBrowser.openBrowserAsync(redirectUrl);
+    setSnapModalUrl(redirectUrl);
   };
 
-  const handleStartPayment = async () => {
+  const handleCloseSnapModalAndSync = async () => {
+    setSnapModalUrl(null);
+    if (!activePayment?.id) return;
+    setIsSyncing(true);
+    try {
+      await syncPaymentStatus(activePayment.id);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  /**
+   * 1 Tombol Cerdas (Anti-Double & Anti-Hanging):
+   * - Jika ada transaksi `pending`, cek dulu statusnya di Midtrans:
+   *   1) Sudah settlement -> langsung jadi PAID (cegah bayar 2x).
+   *   2) Masih pending aktif -> buka ulang halaman Snap yang sama (tidak bikin duplikat).
+   *   3) Hanging / expire / Transaction doesn't exist -> otomatis buat order_id baru.
+   */
+  const handlePayNow = async () => {
     if (!fine || !activeStudentId) return;
     setErrorMessage(null);
-    setIsCreating(true);
+    setIsProcessing(true);
 
     try {
+      if (
+        activePayment?.status === 'pending' &&
+        activePayment.snapRedirectUrl
+      ) {
+        const syncRes = await syncPaymentStatus(activePayment.id);
+        const tx = (syncRes.transactionStatus || '').toLowerCase();
+
+        if (syncRes.success && (tx === 'settlement' || tx === 'capture')) {
+          return;
+        }
+        if (syncRes.success && tx === 'pending') {
+          await openSnapCheckout(activePayment.snapRedirectUrl);
+          return;
+        }
+      }
+
       const result = await createPaymentTransaction(fine.id, activeStudentId);
       if (!result.success || !result.payment) {
         setErrorMessage(result.message);
@@ -89,21 +145,7 @@ export default function StudentPaymentCheckoutScreen() {
         await openSnapCheckout(result.payment.snapRedirectUrl);
       }
     } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleSyncStatus = async () => {
-    if (!activePayment?.id) return;
-    setErrorMessage(null);
-    setIsSyncing(true);
-    try {
-      const res = await syncPaymentStatus(activePayment.id);
-      if (!res.success) {
-        setErrorMessage(res.message);
-      }
-    } finally {
-      setIsSyncing(false);
+      setIsProcessing(false);
     }
   };
 
@@ -112,7 +154,7 @@ export default function StudentPaymentCheckoutScreen() {
       <Screen>
         <View style={styles.topNav}>
           <Pressable
-            onPress={() => safeBack('/student/fines')}
+            onPress={() => router.back()}
             style={styles.backBtn}
             accessibilityRole="button"
             accessibilityLabel="Kembali"
@@ -135,10 +177,9 @@ export default function StudentPaymentCheckoutScreen() {
   return (
     <Screen>
       <View style={styles.content}>
-        {/* Top Nav */}
         <View style={styles.topNav}>
           <Pressable
-            onPress={() => safeBack('/student/fines')}
+            onPress={() => router.back()}
             style={styles.backBtn}
             accessibilityRole="button"
             accessibilityLabel="Kembali"
@@ -150,7 +191,6 @@ export default function StudentPaymentCheckoutScreen() {
           </AppText>
         </View>
 
-        {/* Detail Tagihan */}
         <Card variant="default" padding="lg" style={styles.summaryCard}>
           <View style={styles.rowBetween}>
             <AppText variant="caption" weight="bold" color={Colors.primary}>
@@ -199,7 +239,6 @@ export default function StudentPaymentCheckoutScreen() {
           </View>
         </Card>
 
-        {/* Status Transaksi Midtrans Real-Time (Dari Webhook) */}
         {activePayment && (
           <Card variant="default" padding="md" style={styles.txCard}>
             <View style={styles.rowBetween}>
@@ -211,9 +250,14 @@ export default function StudentPaymentCheckoutScreen() {
             <AppText variant="caption" color={Colors.textSecondary}>
               Order ID: {activePayment.id}
             </AppText>
-            {activePayment.status === 'pending' && (
+            {isSyncing && (
+              <AppText variant="caption" color={Colors.primary} weight="semibold">
+                Memeriksa status pembayaran terbaru dari Midtrans...
+              </AppText>
+            )}
+            {!isSyncing && activePayment.status === 'pending' && (
               <AppText variant="caption" color={Colors.warning}>
-                Menunggu konfirmasi pembayaran dari webhook Midtrans Sandbox. Setelah Anda menyelesaikan simulasi pembayaran, status akan otomatis berubah.
+                Menunggu konfirmasi pembayaran Midtrans Sandbox. Status akan otomatis diperbarui setelah pembayaran selesai.
               </AppText>
             )}
             {activePayment.status === 'success' && (
@@ -223,7 +267,7 @@ export default function StudentPaymentCheckoutScreen() {
             )}
             {activePayment.status === 'failed' && (
               <AppText variant="caption" color={Colors.danger}>
-                Pembayaran sebelumnya gagal atau kedaluwarsa. Anda dapat mencoba membuat transaksi baru.
+                Pembayaran sebelumnya gagal atau kedaluwarsa. Tekan tombol Bayar untuk membuat transaksi baru.
               </AppText>
             )}
           </Card>
@@ -232,59 +276,29 @@ export default function StudentPaymentCheckoutScreen() {
         {errorMessage && (
           <Card variant="flat" padding="md" style={styles.errorCard}>
             <Icon name="alert-circle" size={18} color={Colors.danger} />
-            <AppText variant="caption" color={Colors.danger} style={styles.flexText}>
+            <AppText
+              variant="caption"
+              color={Colors.danger}
+              style={styles.flexText}
+            >
               {errorMessage}
             </AppText>
           </Card>
         )}
 
-        {/* Tombol Aksi */}
         {!isPaid && !isWaived ? (
-          <View style={styles.actionGroup}>
-            <CustomButton
-              title={
-                activePayment?.status === 'pending' &&
-                activePayment.snapRedirectUrl
-                  ? 'Buat Transaksi Baru / Bayar Ulang'
-                  : 'Bayar via Midtrans Sandbox'
-              }
-              variant="primary"
-              size="lg"
-              loading={isCreating}
-              onPress={handleStartPayment}
-              icon={
-                <Icon name="card-outline" size={18} color={Colors.textWhite} />
-              }
-            />
-
-            {activePayment?.status === 'pending' &&
-              activePayment.snapRedirectUrl && (
-                <>
-                  <CustomButton
-                    title="Periksa Status Pembayaran"
-                    variant="secondary"
-                    size="md"
-                    loading={isSyncing}
-                    onPress={handleSyncStatus}
-                    icon={
-                      <Icon
-                        name="refresh-outline"
-                        size={16}
-                        color={Colors.primary}
-                      />
-                    }
-                  />
-                  <CustomButton
-                    title="Buka Ulang Halaman Snap Sebelumnya"
-                    variant="outline"
-                    size="md"
-                    onPress={() =>
-                      openSnapCheckout(activePayment.snapRedirectUrl!)
-                    }
-                  />
-                </>
-              )}
-          </View>
+          <CustomButton
+            title={
+              activePayment?.status === 'pending'
+                ? 'Lanjutkan Pembayaran'
+                : 'Bayar via Midtrans Sandbox'
+            }
+            variant="primary"
+            size="lg"
+            loading={isProcessing || isSyncing}
+            onPress={handlePayNow}
+            icon={<Icon name="card-outline" size={18} color={Colors.textWhite} />}
+          />
         ) : (
           <CustomButton
             title="Kembali ke Daftar Denda"
@@ -294,6 +308,51 @@ export default function StudentPaymentCheckoutScreen() {
           />
         )}
       </View>
+
+      {/* In-App Midtrans Snap Checkout WebView Modal (APK / Native) */}
+      {NativeWebView && (
+        <Modal
+          visible={Boolean(snapModalUrl)}
+          animationType="slide"
+          onRequestClose={handleCloseSnapModalAndSync}
+        >
+          <View style={styles.webViewModalRoot}>
+            <View style={styles.webViewHeader}>
+              <AppText variant="title" weight="bold">
+                Midtrans Sandbox Checkout
+              </AppText>
+              <Pressable
+                onPress={handleCloseSnapModalAndSync}
+                style={styles.closeSnapBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Selesai dan periksa status pembayaran"
+              >
+                <AppText variant="caption" weight="bold" color={Colors.primary}>
+                  Selesai / Tutup
+                </AppText>
+              </Pressable>
+            </View>
+            {snapModalUrl && (
+              <NativeWebView
+                source={{ uri: snapModalUrl }}
+                style={styles.webViewFlex}
+                javaScriptEnabled
+                domStorageEnabled
+                onNavigationStateChange={(navState: { url?: string }) => {
+                  const url = (navState?.url || '').toLowerCase();
+                  if (
+                    url.includes('transaction_status=settlement') ||
+                    url.includes('transaction_status=capture') ||
+                    url.includes('status_code=200')
+                  ) {
+                    void handleCloseSnapModalAndSync();
+                  }
+                }}
+              />
+            )}
+          </View>
+        </Modal>
+      )}
     </Screen>
   );
 }
@@ -357,7 +416,29 @@ const styles = StyleSheet.create({
   flexText: {
     flex: 1,
   },
-  actionGroup: {
-    gap: Spacing.sm,
+  webViewModalRoot: {
+    flex: 1,
+    backgroundColor: Colors.surface,
+    paddingTop: Spacing.xl,
+  },
+  webViewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  closeSnapBtn: {
+    backgroundColor: Colors.primaryBg,
+    borderColor: Colors.primaryBorder,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.full,
+  },
+  webViewFlex: {
+    flex: 1,
   },
 });

@@ -30,15 +30,23 @@ export default function StudentFinesScreen() {
   const [tabMode, setTabMode] = useState<FinesTabMode>('FINES');
   const [fines, setFines] = useState<FineRecord[]>([]);
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
+  const [isLoadingFines, setIsLoadingFines] = useState(true);
+  const [isLoadingPayments, setIsLoadingPayments] = useState(true);
 
   useEffect(() => {
-    if (!activeStudentId) return;
+    if (!activeStudentId) {
+      setIsLoadingFines(false);
+      setIsLoadingPayments(false);
+      return;
+    }
 
     const unsubFines = subscribeStudentFines(activeStudentId, (list) => {
       setFines(list);
+      setIsLoadingFines(false);
     });
     const unsubPayments = subscribePaymentHistory(activeStudentId, (list) => {
       setPayments(list);
+      setIsLoadingPayments(false);
     });
 
     return () => {
@@ -57,6 +65,7 @@ export default function StudentFinesScreen() {
     );
     const paidCount = fines.filter((f) => f.status === 'PAID').length;
     return {
+      activeFines: unpaidFines,
       unpaidCount: unpaidFines.length,
       totalUnpaidAmount,
       paidCount,
@@ -137,7 +146,7 @@ export default function StudentFinesScreen() {
                 tabMode === 'FINES' ? Colors.textWhite : Colors.textSecondary
               }
             >
-              Daftar Tagihan ({fines.length})
+              Daftar Tagihan ({summary.activeFines.length})
             </AppText>
           </Pressable>
 
@@ -161,15 +170,29 @@ export default function StudentFinesScreen() {
         </View>
 
         {tabMode === 'FINES' ? (
-          fines.length === 0 ? (
+          isLoadingFines ? (
+            <View style={styles.listGap}>
+              {[1, 2].map((key) => (
+                <Card key={key} variant="default" padding="md" style={styles.skeletonCard}>
+                  <View style={styles.skeletonRow}>
+                    <View style={styles.skeletonPill} />
+                    <View style={styles.skeletonBadge} />
+                  </View>
+                  <View style={styles.skeletonTitle} />
+                  <View style={styles.skeletonSub} />
+                  <View style={styles.skeletonAmountBox} />
+                </Card>
+              ))}
+            </View>
+          ) : summary.activeFines.length === 0 ? (
             <EmptyState
-              title="Tidak Ada Tagihan Denda"
-              message="Anda belum memiliki tagihan denda keterlambatan praktikum. Pertahankan kedisiplinan waktu hadir Anda!"
+              title="Tidak Ada Tagihan Aktif"
+              message="Semua tagihan denda Anda sudah lunas atau dibebaskan. Riwayat transaksi tersimpan di tab Riwayat Pembayaran."
               iconName="checkmark-circle-outline"
             />
           ) : (
             <View style={styles.listGap}>
-              {fines.map((fine) => (
+              {summary.activeFines.map((fine) => (
                 <FineCard
                   key={fine.id}
                   fine={fine}
@@ -180,6 +203,19 @@ export default function StudentFinesScreen() {
               ))}
             </View>
           )
+        ) : isLoadingPayments ? (
+          <View style={styles.listGap}>
+            {[1, 2].map((key) => (
+              <Card key={key} variant="default" padding="md" style={styles.skeletonCard}>
+                <View style={styles.skeletonRow}>
+                  <View style={styles.skeletonPill} />
+                  <View style={styles.skeletonBadge} />
+                </View>
+                <View style={styles.skeletonTitle} />
+                <View style={styles.skeletonSub} />
+              </Card>
+            ))}
+          </View>
         ) : payments.length === 0 ? (
           <EmptyState
             title="Belum Ada Riwayat Pembayaran"
@@ -263,5 +299,45 @@ const styles = StyleSheet.create({
   },
   listGap: {
     gap: Spacing.sm,
+  },
+  skeletonCard: {
+    gap: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  skeletonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  skeletonPill: {
+    width: 78,
+    height: 22,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceMuted,
+  },
+  skeletonBadge: {
+    width: 108,
+    height: 22,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceMuted,
+  },
+  skeletonTitle: {
+    width: '68%',
+    height: 20,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.surfaceMuted,
+  },
+  skeletonSub: {
+    width: '45%',
+    height: 14,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.surfaceSecondary,
+  },
+  skeletonAmountBox: {
+    width: '100%',
+    height: 56,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surfaceSecondary,
   },
 });

@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -17,9 +18,100 @@ import { Coordinates, LabLocation } from '@/types/lab';
 import { calculateDistanceMeters, isRoomMatchingLab } from '@/utils/geo';
 
 // Resolusi komponen native react-native-maps hanya pada perangkat iOS/Android
-// untuk menjaga kompatibilitas Web Preview (Expo Web Fallback — SRS-S3-04).
+// yang memiliki API Key Google Maps (atau Expo Go / iOS Apple Maps) agar
+// standalone Android APK tanpa Google Maps API Key tidak crash saat tab Peta dibuka.
+const isExpoGo = Constants.executionEnvironment === 'storeClient';
+const hasAndroidGoogleMapsKey = Boolean(
+  (Constants.expoConfig?.android as any)?.config?.googleMaps?.apiKey
+);
+const canUseNativeMap =
+  Platform.OS === 'ios' ||
+  (Platform.OS === 'android' && (isExpoGo || hasAndroidGoogleMapsKey));
+
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const NativeMaps = Platform.OS !== 'web' ? require('react-native-maps') : null;
+const NativeMaps = canUseNativeMap ? require('react-native-maps') : null;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const NativeWebView = Platform.OS !== 'web' ? require('react-native-webview').WebView : null;
+
+function buildLeafletHtml(
+  labs: Array<{
+    id: string;
+    name: string;
+    building: string;
+    latitude: number;
+    longitude: number;
+    radiusMeters: number;
+    openCount: number;
+    upcomingCount: number;
+  }>,
+  selectedLabId: string | null,
+  userCoords: Coordinates | null,
+  center: Coordinates
+): string {
+  const payload = JSON.stringify({ labs, selectedLabId, userCoords, center });
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #eef2ff; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+  const data = ${payload};
+  const map = L.map('map', { zoomControl: true }).setView([data.center.latitude, data.center.longitude], 17);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+
+  data.labs.forEach(function(lab) {
+    const isSel = lab.id === data.selectedLabId;
+    const color = isSel ? '#2563EB' : (lab.openCount > 0 ? '#059669' : '#D97706');
+    L.circle([lab.latitude, lab.longitude], {
+      radius: lab.radiusMeters,
+      color: color,
+      fillColor: color,
+      fillOpacity: isSel ? 0.22 : 0.14,
+      weight: isSel ? 2.5 : 1.5
+    }).addTo(map);
+
+    const marker = L.circleMarker([lab.latitude, lab.longitude], {
+      radius: isSel ? 10 : 8,
+      color: '#ffffff',
+      weight: 2.5,
+      fillColor: color,
+      fillOpacity: 1
+    }).addTo(map);
+
+    const statusTxt = lab.openCount > 0
+      ? lab.openCount + ' Praktikum Berlangsung'
+      : (lab.upcomingCount > 0 ? lab.upcomingCount + ' Berikutnya' : 'Kosong');
+    marker.bindTooltip(lab.name + ' (' + statusTxt + ')', { direction: 'top' });
+    marker.on('click', function() {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'SELECT_LAB', labId: lab.id }));
+      }
+    });
+  });
+
+  if (data.userCoords) {
+    L.circleMarker([data.userCoords.latitude, data.userCoords.longitude], {
+      radius: 8,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#0284C7',
+      fillOpacity: 1
+    }).addTo(map).bindTooltip('Posisi Saya (Live GPS)', { direction: 'top' });
+  }
+</script>
+</body>
+</html>`;
+}
 
 export interface InteractiveLabMapProps {
   labs: LabLocation[];
@@ -259,9 +351,9 @@ export function InteractiveLabMap({
         </View>
       </View>
 
-      {/* Kanvas Peta Utama (Native MapView atau Interactive Spatial Web Map) */}
+      {/* Kanvas Peta Utama (Native MapView, OpenStreetMap Leaflet di APK, atau Spatial Web Map) */}
       <Card variant="default" padding="none" style={styles.mapFrameCard}>
-        {Platform.OS !== 'web' && MapViewComponent ? (
+        {canUseNativeMap && MapViewComponent ? (
           <View style={styles.nativeMapContainer}>
             <MapViewComponent
               ref={mapRef}
@@ -377,6 +469,50 @@ export function InteractiveLabMap({
                 </Pressable>
               )}
             </View>
+          </View>
+        ) : Platform.OS !== 'web' && NativeWebView ? (
+          /* Peta Interaktif OpenStreetMap (Leaflet) untuk Standalone APK tanpa Google Maps API Key */
+          <View style={styles.nativeMapContainer}>
+            <NativeWebView
+              originWhitelist={['*']}
+              source={{
+                html: buildLeafletHtml(
+                  labs.map((lab) => {
+                    const st = getLabSessionStats(lab, sessions);
+                    return {
+                      id: lab.id,
+                      name: lab.name,
+                      building: lab.building,
+                      latitude: lab.latitude,
+                      longitude: lab.longitude,
+                      radiusMeters: lab.radiusMeters,
+                      openCount: st.openCount,
+                      upcomingCount: st.upcomingCount,
+                    };
+                  }),
+                  selectedLab?.id ?? null,
+                  userCoords,
+                  selectedLab
+                    ? {
+                        latitude: selectedLab.latitude,
+                        longitude: selectedLab.longitude,
+                      }
+                    : DEFAULT_CAMPUS_CENTER
+                ),
+              }}
+              style={styles.nativeMap}
+              javaScriptEnabled
+              domStorageEnabled
+              onMessage={(event: any) => {
+                try {
+                  const parsed = JSON.parse(event.nativeEvent.data);
+                  if (parsed?.type === 'SELECT_LAB' && parsed.labId) {
+                    const found = labs.find((l) => l.id === parsed.labId);
+                    if (found) onSelectLab(found);
+                  }
+                } catch {}
+              }}
+            />
           </View>
         ) : (
           /* Fallback Peta Spasial Interaktif untuk Web Preview */
