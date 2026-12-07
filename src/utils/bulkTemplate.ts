@@ -1,4 +1,6 @@
-export type BulkInsertKind = 'LABS' | 'STUDENTS' | 'ASSISTANTS';
+import { isOfficialCourse, normalizeCourseName } from '@/constants/courses';
+
+export type BulkInsertKind = 'LABS' | 'CLASSES' | 'STUDENTS' | 'ASSISTANTS';
 export type BulkRowDecision = 'PENDING' | 'ACCEPTED' | 'DENIED';
 
 export interface BulkStagingRow<T extends Record<string, string> = Record<string, string>> {
@@ -48,6 +50,36 @@ const LABS_FIELDS: BulkFieldMeta[] = [
     label: 'Denda Tetap (Rp)',
     placeholder: '10000',
     keyboardType: 'numeric',
+  },
+];
+
+const CLASSES_FIELDS: BulkFieldMeta[] = [
+  {
+    key: 'courseName',
+    label: 'Mata Kuliah',
+    placeholder: 'Contoh: Basis Data',
+  },
+  {
+    key: 'classCode',
+    label: 'Kode Kelas',
+    placeholder: 'Contoh: A1, B2',
+  },
+  {
+    key: 'room',
+    label: 'Ruangan / Lab',
+    placeholder: 'Contoh: Lab D',
+  },
+  {
+    key: 'assistantCode',
+    label: 'Kode Asprak (Opsional)',
+    placeholder: 'Contoh: AST-01',
+    optional: true,
+  },
+  {
+    key: 'isOpen',
+    label: 'Status Buka (Opsional)',
+    placeholder: 'true / false',
+    optional: true,
   },
 ];
 
@@ -106,6 +138,8 @@ export function getBulkFieldsMeta(kind: BulkInsertKind): BulkFieldMeta[] {
   switch (kind) {
     case 'LABS':
       return LABS_FIELDS;
+    case 'CLASSES':
+      return CLASSES_FIELDS;
     case 'STUDENTS':
       return STUDENTS_FIELDS;
     case 'ASSISTANTS':
@@ -127,6 +161,8 @@ export function getBulkTemplateFilename(kind: BulkInsertKind): string {
   switch (kind) {
     case 'LABS':
       return 'template_bulk_laboratorium.csv';
+    case 'CLASSES':
+      return 'template_bulk_kelas.csv';
     case 'STUDENTS':
       return 'template_bulk_praktikan.csv';
     case 'ASSISTANTS':
@@ -149,6 +185,19 @@ export function generateBulkCsvTemplate(
         headerLine,
         'Lab D,Gedung E,-7.048043,110.440956,50,15,10000',
         'Lab E,Gedung E,-7.048320,110.440810,60,10,15000',
+      ].join('\n');
+    case 'CLASSES':
+      if (includeClassCols) {
+        return [
+          headerLine,
+          'Basis Data,A2,Lab D,AST-02,true',
+          'Struktur Data,B1,Lab C,AST-01,true',
+        ].join('\n');
+      }
+      return [
+        headerLine,
+        'Basis Data,A2,Lab D',
+        'Struktur Data,B1,Lab C',
       ].join('\n');
     case 'STUDENTS':
       if (includeClassCols) {
@@ -221,6 +270,19 @@ export function validateStagingRowData(
       }
     } else if (field.key === 'email') {
       if (!raw.includes('@') || !raw.includes('.')) {
+        missing.push(field.key);
+      }
+    } else if (kind === 'CLASSES' && field.key === 'courseName') {
+      if (!isOfficialCourse(normalizeCourseName(raw))) {
+        missing.push(field.key);
+      }
+    } else if (kind === 'CLASSES' && field.key === 'isOpen') {
+      const normalizedBool = raw.toLowerCase();
+      if (
+        !['true', 'false', '1', '0', 'buka', 'tutup', 'open', 'closed'].includes(
+          normalizedBool
+        )
+      ) {
         missing.push(field.key);
       }
     }

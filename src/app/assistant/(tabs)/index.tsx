@@ -23,6 +23,7 @@ import {
   subscribeAssistantSessions,
 } from '@/services/sessions';
 import { useCurrentUser, useSessions } from '@/store/hooks';
+import { isSessionMissed } from '@/store/rules';
 import {
   CreateSessionInput,
   PracticalSession,
@@ -220,7 +221,12 @@ export default function AssistantScheduleRoute() {
 
   const activeSession = classFilteredSessions.find((s) => s.status === 'OPEN');
   const upcomingSpotlight = classFilteredSessions
-    .filter((s) => s.status === 'NOT_STARTED' && s.id !== activeSession?.id)
+    .filter(
+      (s) =>
+        s.status === 'NOT_STARTED' &&
+        !isSessionMissed(s) &&
+        s.id !== activeSession?.id
+    )
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
     .slice(0, 3);
 
@@ -473,7 +479,11 @@ export default function AssistantScheduleRoute() {
                       </AppText>
                     </View>
                     <View style={styles.spotlightRight}>
-                      <StatusBadge status={session.status} size="sm" />
+                      <StatusBadge
+                        status={session.status}
+                        sessionDate={session.date}
+                        size="sm"
+                      />
                       <Icon name="chevron-forward" size={16} color={Colors.textMuted} />
                     </View>
                   </Pressable>

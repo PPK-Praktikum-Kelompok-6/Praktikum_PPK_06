@@ -11,14 +11,16 @@ import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { AuthUser } from '@/services/auth';
 import {
-  transferAssistantBetweenLabs,
-  transferStudentBetweenLabs,
+  transferAssistantBetweenClasses,
+  transferStudentBetweenClasses,
 } from '@/services/labs';
+import { PracticalClass } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
 
 export type TransferMemberKind = 'STUDENT' | 'ASSISTANT';
 
 export interface MemberTransferCardProps {
+  classes: PracticalClass[];
   labs: LabLocation[];
   users: AuthUser[];
   currentUserName?: string;
@@ -26,7 +28,17 @@ export interface MemberTransferCardProps {
   onTransferError?: (message: string) => void;
 }
 
+function getClassAssistantIds(cls?: PracticalClass): string[] {
+  if (!cls) return [];
+  const list = [
+    ...(cls.assistantIds ?? []),
+    ...(cls.assistantId ? [cls.assistantId] : []),
+  ].filter((id) => Boolean(id && id.trim()));
+  return Array.from(new Set(list));
+}
+
 export function MemberTransferCard({
+  classes,
   labs,
   users,
   currentUserName,
@@ -34,53 +46,71 @@ export function MemberTransferCard({
   onTransferError,
 }: MemberTransferCardProps) {
   const [memberKind, setMemberKind] = useState<TransferMemberKind>('STUDENT');
-  const [fromLabId, setFromLabId] = useState<string>('');
-  const [toLabId, setToLabId] = useState<string>('');
+  const [fromClassId, setFromClassId] = useState<string>('');
+  const [toClassId, setToClassId] = useState<string>('');
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
   const [searchText, setSearchText] = useState('');
   const [transferring, setTransferring] = useState(false);
 
-  const effectiveFromLabId = useMemo(() => {
-    if (fromLabId && labs.some((l) => l.id === fromLabId)) {
-      return fromLabId;
+  const effectiveFromClassId = useMemo(() => {
+    if (fromClassId && classes.some((c) => c.id === fromClassId)) {
+      return fromClassId;
     }
-    const firstWithMembers = labs.find((l) =>
+    const firstWithMembers = classes.find((c) =>
       memberKind === 'STUDENT'
-        ? (l.assignedStudentIds ?? []).length > 0
-        : (l.assignedAssistantIds ?? []).length > 0
+        ? (c.studentIds ?? []).length > 0
+        : getClassAssistantIds(c).length > 0
     );
-    return firstWithMembers?.id || labs[0]?.id || '';
-  }, [fromLabId, labs, memberKind]);
+    return firstWithMembers?.id || classes[0]?.id || '';
+  }, [fromClassId, classes, memberKind]);
 
-  const effectiveToLabId = useMemo(() => {
+  const sourceClass = classes.find((c) => c.id === effectiveFromClassId);
+
+  const targetClassOptions = useMemo(() => {
+    const others = classes.filter((c) => c.id !== effectiveFromClassId);
+    const sourceCourse = (sourceClass?.courseName || '').toLowerCase();
+    return [...others].sort((a, b) => {
+      const aSame = (a.courseName || '').toLowerCase() === sourceCourse ? 0 : 1;
+      const bSame = (b.courseName || '').toLowerCase() === sourceCourse ? 0 : 1;
+      if (aSame !== bSame) return aSame - bSame;
+      const courseCmp = (a.courseName || '').localeCompare(b.courseName || '');
+      if (courseCmp !== 0) return courseCmp;
+      return a.classCode.localeCompare(b.classCode);
+    });
+  }, [classes, effectiveFromClassId, sourceClass?.courseName]);
+
+  const effectiveToClassId = useMemo(() => {
     if (
-      toLabId &&
-      toLabId !== effectiveFromLabId &&
-      labs.some((l) => l.id === toLabId)
+      toClassId &&
+      toClassId !== effectiveFromClassId &&
+      classes.some((c) => c.id === toClassId)
     ) {
-      return toLabId;
+      return toClassId;
     }
-    return labs.find((l) => l.id !== effectiveFromLabId)?.id || '';
-  }, [toLabId, effectiveFromLabId, labs]);
+    return targetClassOptions[0]?.id || '';
+  }, [toClassId, effectiveFromClassId, classes, targetClassOptions]);
 
-  const sourceLab = labs.find((l) => l.id === effectiveFromLabId);
-  const targetLab = labs.find((l) => l.id === effectiveToLabId);
+  const targetClass = classes.find((c) => c.id === effectiveToClassId);
 
   const memberIdsInSource = useMemo(() => {
-    if (!sourceLab) return [];
+    if (!sourceClass) return [];
     return memberKind === 'STUDENT'
-      ? sourceLab.assignedStudentIds ?? []
-      : sourceLab.assignedAssistantIds ?? [];
-  }, [sourceLab, memberKind]);
+      ? sourceClass.studentIds ?? []
+      : getClassAssistantIds(sourceClass);
+  }, [sourceClass, memberKind]);
 
   const resolvedMembers = useMemo(() => {
     const queryLower = searchText.trim().toLowerCase();
     return memberIdsInSource
-      .map((id) => {
+      .map((id, idx) => {
         const matched = users.find((u) => u.uid === id);
+        const fallbackName =
+          memberKind === 'ASSISTANT'
+            ? sourceClass?.assistantNames?.[idx] || sourceClass?.assistantName
+            : undefined;
         return {
           uid: id,
-          name: matched?.name || id,
+          name: matched?.name || fallbackName || id,
           identifier: matched?.identifier || '-',
           email: matched?.email || '',
         };
@@ -93,7 +123,7 @@ export function MemberTransferCard({
           m.email.toLowerCase().includes(queryLower)
         );
       });
-  }, [memberIdsInSource, users, searchText]);
+  }, [memberIdsInSource, users, searchText, memberKind, sourceClass]);
 
   const activeMember = resolvedMembers.find((m) => m.uid === selectedMemberId);
 
@@ -104,9 +134,9 @@ export function MemberTransferCard({
   };
 
   const handleTransfer = async () => {
-    if (!effectiveFromLabId || !effectiveToLabId || !selectedMemberId) {
+    if (!sourceClass || !targetClass || !selectedMemberId) {
       onTransferError?.(
-        'Pilih laboratorium asal, anggota yang dipindahkan, dan laboratorium tujuan.'
+        'Pilih kelas asal, anggota yang dipindahkan, dan kelas tujuan.'
       );
       return;
     }
@@ -114,17 +144,22 @@ export function MemberTransferCard({
     setTransferring(true);
     try {
       if (memberKind === 'STUDENT') {
-        await transferStudentBetweenLabs({
+        await transferStudentBetweenClasses({
           studentId: selectedMemberId,
-          fromLabId: effectiveFromLabId,
-          toLabId: effectiveToLabId,
+          fromClass: sourceClass,
+          toClass: targetClass,
+          allClasses: classes,
+          labs,
           updatedBy: currentUserName,
         });
       } else {
-        await transferAssistantBetweenLabs({
+        await transferAssistantBetweenClasses({
           assistantId: selectedMemberId,
-          fromLabId: effectiveFromLabId,
-          toLabId: effectiveToLabId,
+          assistantName: activeMember?.name || selectedMemberId,
+          fromClass: sourceClass,
+          toClass: targetClass,
+          allClasses: classes,
+          labs,
           updatedBy: currentUserName,
         });
       }
@@ -133,20 +168,20 @@ export function MemberTransferCard({
       const memberLabel = activeMember?.name || selectedMemberId;
       setSelectedMemberId('');
       onTransferComplete?.(
-        `${roleLabel} "${memberLabel}" berhasil dipindahkan dari ${sourceLab?.name} ke ${targetLab?.name} tanpa mengubah jadwal praktikum.`
+        `${roleLabel} "${memberLabel}" berhasil dipindahkan dari ${sourceClass.courseName} (${sourceClass.classCode}) • ${sourceClass.room || 'Lab'} ke ${targetClass.courseName} (${targetClass.classCode}) • ${targetClass.room || 'Lab'} tanpa mengubah jadwal sesi.`
       );
     } catch (err: any) {
-      onTransferError?.(err?.message || 'Gagal memindahkan anggota laboratorium.');
+      onTransferError?.(err?.message || 'Gagal memindahkan anggota kelas.');
     } finally {
       setTransferring(false);
     }
   };
 
-  if (labs.length < 2) {
+  if (classes.length < 2) {
     return (
       <EmptyState
-        title="Minimal 2 Laboratorium"
-        message="Tambahkan minimal 2 laboratorium agar dapat memindahkan praktikan atau aslab/asprak antar lab."
+        title="Minimal 2 Kelas Praktikum"
+        message="Tambahkan minimal 2 kelas praktikum agar dapat memindahkan praktikan atau aslab/asprak antar kelas dengan jelas."
         iconName="swap-horizontal-outline"
       />
     );
@@ -203,33 +238,35 @@ export function MemberTransferCard({
       <Card variant="accent" padding="sm" style={styles.noticeCard}>
         <Icon name="information-circle-outline" size={18} color={Colors.primaryDark} />
         <AppText variant="caption" color={Colors.primaryDark} style={styles.flexText}>
-          Perpindahan anggota hanya memindahkan distribusi keanggotaan antar laboratorium tanpa memindahkan jadwal sesi praktikum.
+          Perpindahan anggota memindahkan keanggotaan antar kelas praktikum (beserta penyesuaian laboratorium ruangan) tanpa memindahkan jadwal sesi.
         </AppText>
       </Card>
 
-      {/* Langkah 1: Pilih Lab Asal */}
+      {/* Langkah 1: Pilih Kelas Asal */}
       <Card variant="default" padding="md" style={styles.stepCard}>
         <SearchablePicker
-          label="1. PILIH LABORATORIUM ASAL"
-          modalTitle="Pilih Laboratorium Asal"
-          placeholder="Pilih laboratorium asal..."
-          searchPlaceholder="Cari nama lab atau mata kuliah..."
-          value={effectiveFromLabId}
-          options={labs.map((lab) => {
+          label="1. PILIH KELAS ASAL"
+          modalTitle="Pilih Kelas Praktikum Asal"
+          placeholder="Pilih kelas asal..."
+          searchPlaceholder="Cari mata kuliah, kode kelas, atau ruangan lab..."
+          value={effectiveFromClassId}
+          options={classes.map((cls) => {
             const count =
               memberKind === 'STUDENT'
-                ? (lab.assignedStudentIds ?? []).length
-                : (lab.assignedAssistantIds ?? []).length;
+                ? (cls.studentIds ?? []).length
+                : getClassAssistantIds(cls).length;
             return {
-              value: lab.id,
-              label: lab.name,
-              subtitle: lab.courseName || lab.building,
+              value: cls.id,
+              label: `${cls.courseName || 'Kelas'} (${cls.classCode})`,
+              subtitle: `Ruang: ${cls.room || 'Lab'} • ${count} ${
+                memberKind === 'STUDENT' ? 'Praktikan' : 'Asprak'
+              }`,
               badgeText: `${count} ${memberKind === 'STUDENT' ? 'Praktikan' : 'Asprak'}`,
               badgeVariant: count > 0 ? 'primary' : 'closed',
             };
           })}
-          onSelect={(labId) => {
-            setFromLabId(labId);
+          onSelect={(classId) => {
+            setFromClassId(classId);
             setSelectedMemberId('');
           }}
         />
@@ -240,7 +277,7 @@ export function MemberTransferCard({
         <View style={styles.stepHeaderRow}>
           <AppText variant="caption" weight="bold" color={Colors.textMuted}>
             2. PILIH {memberKind === 'STUDENT' ? 'PRAKTIKAN' : 'ASLAB / ASPRAK'} DI{' '}
-            {(sourceLab?.name || '').toUpperCase()}
+            {`${sourceClass?.courseName || ''} (${sourceClass?.classCode || ''})`.trim().toUpperCase()}
           </AppText>
           <Badge label={`${memberIdsInSource.length} Terdaftar`} variant="primary" size="sm" />
         </View>
@@ -264,7 +301,10 @@ export function MemberTransferCard({
           <View style={styles.emptyMemberBox}>
             <AppText variant="caption" color={Colors.textMuted}>
               Belum ada {memberKind === 'STUDENT' ? 'praktikan' : 'aslab/asprak'} terdaftar di{' '}
-              {sourceLab?.name || 'lab ini'}. Tambahkan terlebih dahulu melalui tab Bulk Insert.
+              {sourceClass
+                ? `${sourceClass.courseName} (${sourceClass.classCode})`
+                : 'kelas ini'}
+              . Tambahkan terlebih dahulu melalui tab Bulk Insert atau Lab & Kelas.
             </AppText>
           </View>
         ) : (
@@ -303,22 +343,29 @@ export function MemberTransferCard({
         )}
       </Card>
 
-      {/* Langkah 3: Pilih Lab Tujuan */}
+      {/* Langkah 3: Pilih Kelas Tujuan */}
       <Card variant="default" padding="md" style={styles.stepCard}>
         <SearchablePicker
-          label="3. PILIH LABORATORIUM TUJUAN"
-          modalTitle="Pilih Laboratorium Tujuan"
-          placeholder="Pilih laboratorium tujuan..."
-          searchPlaceholder="Cari nama lab tujuan..."
-          value={effectiveToLabId}
-          options={labs
-            .filter((l) => l.id !== effectiveFromLabId)
-            .map((lab) => ({
-              value: lab.id,
-              label: lab.name,
-              subtitle: lab.courseName || lab.building,
-            }))}
-          onSelect={setToLabId}
+          label="3. PILIH KELAS TUJUAN"
+          modalTitle="Pilih Kelas Praktikum Tujuan"
+          placeholder="Pilih kelas tujuan..."
+          searchPlaceholder="Cari mata kuliah, kode kelas, atau ruangan lab..."
+          value={effectiveToClassId}
+          options={targetClassOptions.map((cls) => {
+            const isSameCourse =
+              (cls.courseName || '').toLowerCase() ===
+              (sourceClass?.courseName || '').toLowerCase();
+            return {
+              value: cls.id,
+              label: `${cls.courseName || 'Kelas'} (${cls.classCode})`,
+              subtitle: `Ruang: ${cls.room || 'Lab'}${
+                isSameCourse ? ' • Mata Kuliah Sama' : ''
+              }`,
+              badgeText: cls.room || 'Lab',
+              badgeVariant: isSameCourse ? 'open' : 'closed',
+            };
+          })}
+          onSelect={setToClassId}
         />
       </Card>
 
@@ -326,12 +373,16 @@ export function MemberTransferCard({
         title={
           transferring
             ? 'Memindahkan...'
-            : `Pindahkan ke ${targetLab?.name || 'Lab Tujuan'}`
+            : `Pindahkan ke ${
+                targetClass
+                  ? `${targetClass.courseName} (${targetClass.classCode})`
+                  : 'Kelas Tujuan'
+              }`
         }
         variant="primary"
         size="lg"
         loading={transferring}
-        disabled={!selectedMemberId || !effectiveToLabId || transferring}
+        disabled={!selectedMemberId || !effectiveToClassId || transferring}
         icon={<Icon name="swap-horizontal" size={20} color={Colors.textWhite} />}
         onPress={handleTransfer}
       />

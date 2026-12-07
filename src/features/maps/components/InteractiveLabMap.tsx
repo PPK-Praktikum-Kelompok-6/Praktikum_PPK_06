@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
+import { isSessionMissed } from '@/store/rules';
 import { PracticalSession } from '@/types/attendance';
 import { Coordinates, LabLocation } from '@/types/lab';
 import { calculateDistanceMeters, isRoomMatchingLab } from '@/utils/geo';
@@ -135,7 +136,9 @@ function getLabSessionStats(lab: LabLocation, sessions: PracticalSession[]) {
   );
 
   const openCount = matched.filter((s) => s.status === 'OPEN').length;
-  const upcomingCount = matched.filter((s) => s.status === 'NOT_STARTED').length;
+  const upcomingCount = matched.filter(
+    (s) => s.status === 'NOT_STARTED' && !isSessionMissed(s)
+  ).length;
 
   return { openCount, upcomingCount, total: matched.length };
 }

@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { PickerOption, SearchablePicker } from '@/components/ui/SearchablePicker';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { SessionStatus } from '@/types/attendance';
+import { EffectiveSessionStatus } from '@/store/rules';
 
 export interface LabFilterBarProps {
   searchQuery: string;
@@ -17,8 +17,8 @@ export interface LabFilterBarProps {
   classFilter: string;
   availableClasses: string[];
   onClassChange: (classCode: string) => void;
-  statusFilter: 'ALL' | SessionStatus;
-  onStatusChange: (status: 'ALL' | SessionStatus) => void;
+  statusFilter: 'ALL' | EffectiveSessionStatus;
+  onStatusChange: (status: 'ALL' | EffectiveSessionStatus) => void;
   onReset: () => void;
 }
 
@@ -26,6 +26,7 @@ const STATUS_OPTIONS: PickerOption[] = [
   { value: 'ALL', label: 'Semua Status' },
   { value: 'OPEN', label: 'Berlangsung' },
   { value: 'NOT_STARTED', label: 'Belum Mulai' },
+  { value: 'MISSED', label: 'Terlewat' },
   { value: 'CLOSED', label: 'Sudah Ditutup' },
 ];
 
@@ -150,7 +151,9 @@ export function LabFilterBar({
           value={statusFilter === 'ALL' ? '' : statusFilter}
           active={statusFilter !== 'ALL'}
           options={STATUS_OPTIONS}
-          onSelect={(val) => onStatusChange((val as 'ALL' | SessionStatus) || 'ALL')}
+          onSelect={(val) =>
+            onStatusChange((val as 'ALL' | EffectiveSessionStatus) || 'ALL')
+          }
           style={styles.pillItem}
         />
       </View>

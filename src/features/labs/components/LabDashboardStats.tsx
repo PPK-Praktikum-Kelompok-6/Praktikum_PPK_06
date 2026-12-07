@@ -15,6 +15,7 @@ import {
   isDateInDashboardPeriod,
   LabFinancialRecord,
 } from '@/services/labs';
+import { isSessionMissed } from '@/store/rules';
 import { PracticalClass, PracticalSession } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
 import { formatDateIndonesian, formatTime } from '@/utils/formatTime';
@@ -29,6 +30,7 @@ type DashboardSectionKey =
   | 'ongoing'
   | 'closed'
   | 'upcoming'
+  | 'missed'
   | 'labs'
   | 'classes'
   | 'fines';
@@ -44,6 +46,7 @@ export interface LabDashboardStatsProps {
   hideInlineSessionLists?: boolean;
   controlsSlot?: React.ReactNode;
   onSelectLab?: (lab: LabLocation) => void;
+  onOpenMissedPage?: () => void;
 }
 
 const PERIOD_LABELS: Record<DashboardPeriod, string> = {
@@ -63,6 +66,7 @@ export function LabDashboardStats({
   hideInlineSessionLists: _hideInlineSessionLists = false,
   controlsSlot,
   onSelectLab,
+  onOpenMissedPage,
 }: LabDashboardStatsProps) {
   const insets = useSafeAreaInsets();
   const [activeSection, setActiveSection] =
@@ -98,8 +102,11 @@ export function LabDashboardStats({
     (s) => s.status === 'OPEN'
   );
   const upcomingSessions = periodSessions
-    .filter((s) => s.status === 'NOT_STARTED')
+    .filter((s) => s.status === 'NOT_STARTED' && !isSessionMissed(s))
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const missedSessions = periodSessions
+    .filter((s) => isSessionMissed(s))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const closedSessions = periodSessions
     .filter((s) => s.status === 'CLOSED')
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -175,12 +182,22 @@ export function LabDashboardStats({
         <Icon name="wallet-outline" size={23} color={Colors.primaryDark} />
       ),
     },
+    {
+      key: 'missed',
+      label: 'Terlewat',
+      count: missedSessions.length,
+      iconBg: Colors.dangerBg,
+      renderIcon: () => (
+        <Icon name="alert-circle-outline" size={24} color={Colors.danger} />
+      ),
+    },
   ];
 
   const sectionTitleMap: Record<DashboardSectionKey, string> = {
     ongoing: `Pemantauan Lab Berlangsung (${ongoingSessions.length})`,
     closed: `Lab & Sesi Sudah Ditutup (${closedSessions.length})`,
     upcoming: `Jadwal Akan Datang (${upcomingSessions.length})`,
+    missed: `Kelas & Sesi Terlewat (${missedSessions.length})`,
     labs: `Database Laboratorium Tersedia (${labStatuses.length})`,
     classes: `Database Kelas Praktikum (${classes.length})`,
     fines: `Riwayat Keuangan Denda (${activeRangeLabel})`,
@@ -310,6 +327,83 @@ export function LabDashboardStats({
                 </View>
                 <View style={styles.inlineMeta}>
                   <Icon name="time-outline" size={14} color={Colors.primary} />
+                  <AppText variant="caption" color={Colors.textSecondary}>
+                    {formatDateIndonesian(session.date)} • {session.timeSlot}
+                  </AppText>
+                </View>
+              </View>
+            </Card>
+          ))}
+        </View>
+      );
+    }
+
+    if (activeSection === 'missed') {
+      if (missedSessions.length === 0) {
+        return (
+          <Card variant="flat" padding="md">
+            <AppText variant="bodySm" color={Colors.textMuted}>
+              Tidak ada kelas atau sesi yang terlewat pada{' '}
+              {selectedDateKey
+                ? `tanggal ${activeRangeLabel}`
+                : `periode ${activeRangeLabel.toLowerCase()}`}
+              .
+            </AppText>
+          </Card>
+        );
+      }
+      return (
+        <View style={styles.cardsStack}>
+          {onOpenMissedPage ? (
+            <Pressable
+              onPress={() => {
+                setActiveSection(null);
+                setTimeout(() => onOpenMissedPage(), 160);
+              }}
+              style={styles.missedPageLinkRow}
+            >
+              <AppText variant="caption" weight="bold" color={Colors.danger}>
+                Buka Halaman Lengkap Kelas & Sesi Terlewat
+              </AppText>
+              <Icon name="arrow-forward-circle" size={18} color={Colors.danger} />
+            </Pressable>
+          ) : null}
+
+          {missedSessions.map((session) => (
+            <Card
+              key={session.id}
+              variant="flat"
+              padding="md"
+              onPress={
+                onOpenMissedPage
+                  ? () => {
+                      setActiveSection(null);
+                      setTimeout(() => onOpenMissedPage(), 160);
+                    }
+                  : undefined
+              }
+              style={styles.itemCard}
+            >
+              <View style={styles.rowBetween}>
+                <View style={styles.titleCol}>
+                  <AppText variant="bodySm" weight="bold">
+                    {session.courseName} (Kelas {session.classCode})
+                  </AppText>
+                  <AppText variant="caption" color={Colors.textSecondary}>
+                    Asprak: {session.assistantName}
+                  </AppText>
+                </View>
+                <Badge label="Terlewat" variant="danger" size="sm" showDot />
+              </View>
+              <View style={styles.metaRowWrap}>
+                <View style={styles.inlineMeta}>
+                  <Icon name="location-outline" size={14} color={Colors.danger} />
+                  <AppText variant="caption" color={Colors.textSecondary}>
+                    {session.deliveryMode === 'ONLINE' ? 'Daring (Online)' : session.room}
+                  </AppText>
+                </View>
+                <View style={styles.inlineMeta}>
+                  <Icon name="time-outline" size={14} color={Colors.danger} />
                   <AppText variant="caption" color={Colors.textSecondary}>
                     {formatDateIndonesian(session.date)} • {session.timeSlot}
                   </AppText>
@@ -601,18 +695,45 @@ export function LabDashboardStats({
       {/* 2. Slot Filter Periode & Search/Dropdown */}
       {controlsSlot}
 
-      {/* 3. Kartu Grid Menu Pemantauan & Database (3x2 ala Gentayu) */}
+      {/* 3. Kartu Grid Menu Pemantauan & Database (tetap ringkas 2 baris dengan scroll vertikal) */}
       <Card variant="default" padding="md" style={styles.menuCard}>
         <View style={styles.menuHeaderRow}>
-          <AppText variant="bodySm" weight="bold">
-            Menu Pemantauan & Database
-          </AppText>
-          <AppText variant="caption" color={Colors.textMuted}>
-            {activeRangeLabel}
-          </AppText>
+          <View style={styles.inlineMeta}>
+            <AppText variant="bodySm" weight="bold">
+              Menu Pemantauan & Database
+            </AppText>
+          </View>
+          <View style={styles.menuHeaderRight}>
+            <AppText variant="caption" color={Colors.textMuted}>
+              Geser ke bawah • {activeRangeLabel}
+            </AppText>
+            {onOpenMissedPage ? (
+              <Pressable
+                onPress={onOpenMissedPage}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Buka halaman sesi dan kelas terlewat"
+                style={({ pressed }) => [
+                  styles.missedPointerBtn,
+                  pressed && styles.menuTilePressed,
+                ]}
+              >
+                <Icon
+                  name="arrow-forward-circle-outline"
+                  size={18}
+                  color={Colors.danger}
+                />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
-        <View style={styles.menuGrid}>
+        <ScrollView
+          style={styles.menuGridScroll}
+          contentContainerStyle={styles.menuGrid}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator
+        >
           {menuTiles.map((tile) => (
             <Pressable
               key={tile.key}
@@ -631,7 +752,11 @@ export function LabDashboardStats({
                 <View
                   style={[
                     styles.countBadge,
-                    tile.count > 0 ? styles.countBadgeActive : styles.countBadgeIdle,
+                    tile.key === 'missed' && tile.count > 0
+                      ? styles.countBadgeDanger
+                      : tile.count > 0
+                      ? styles.countBadgeActive
+                      : styles.countBadgeIdle,
                   ]}
                 >
                   <AppText
@@ -655,7 +780,7 @@ export function LabDashboardStats({
               </AppText>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
       </Card>
 
       {/* 4. Kartu Preview Ringkas Sedang Berlangsung (seperti 'Kelas Mendatang >' Gentayu) */}
@@ -805,12 +930,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.xs,
+  },
+  menuHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  missedPointerBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.dangerBg,
+    borderWidth: 1,
+    borderColor: Colors.dangerBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuGridScroll: {
+    maxHeight: 204,
   },
   menuGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
+    columnGap: '3.5%',
     rowGap: Spacing.md,
+    paddingBottom: Spacing.xs,
   },
   menuTile: {
     width: '31%',
@@ -849,8 +995,21 @@ const styles = StyleSheet.create({
   countBadgeActive: {
     backgroundColor: Colors.primary,
   },
+  countBadgeDanger: {
+    backgroundColor: Colors.danger,
+  },
   countBadgeIdle: {
     backgroundColor: Colors.surfaceMuted,
+  },
+  missedPageLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: Spacing.sm + 2,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.dangerBg,
+    borderWidth: 1,
+    borderColor: Colors.dangerBorder,
   },
   countText: {
     fontSize: 10,

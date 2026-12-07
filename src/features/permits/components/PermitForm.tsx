@@ -20,6 +20,7 @@ import { CustomButton } from '@/components/ui/CustomButton';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { AttachmentPreviewModal } from '@/features/permits/components/AttachmentPreviewModal';
+import { getEffectiveSessionStatus } from '@/store/rules';
 import { PracticalSession } from '@/types/attendance';
 import { PermitAttachment } from '@/types/permit';
 import { formatDateIndonesian } from '@/utils/formatTime';
@@ -490,10 +491,13 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
                 }
                 renderItem={({ item }) => {
                   const isSelected = item.id === selectedSessionId;
+                  const effectiveStatus = getEffectiveSessionStatus(item);
                   const statusLabel =
-                    item.status === 'OPEN'
+                    effectiveStatus === 'OPEN'
                       ? 'Dibuka'
-                      : item.status === 'NOT_STARTED'
+                      : effectiveStatus === 'MISSED'
+                      ? 'Terlewat'
+                      : effectiveStatus === 'NOT_STARTED'
                       ? 'Belum Mulai'
                       : 'Ditutup';
                   return (
@@ -560,9 +564,11 @@ export function PermitForm({ sessions, onSubmit, isLoading = false }: PermitForm
                           variant="caption"
                           weight="semibold"
                           color={
-                            item.status === 'OPEN'
+                            effectiveStatus === 'OPEN'
                               ? Colors.success
-                              : item.status === 'NOT_STARTED'
+                              : effectiveStatus === 'MISSED'
+                              ? Colors.danger
+                              : effectiveStatus === 'NOT_STARTED'
                               ? Colors.warning
                               : Colors.textMuted
                           }

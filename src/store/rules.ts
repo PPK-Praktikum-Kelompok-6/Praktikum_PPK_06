@@ -1,8 +1,11 @@
 import {
   AttendanceRecord,
   PracticalSession,
+  SessionStatus,
   UserRole,
 } from '@/types/attendance';
+
+export type EffectiveSessionStatus = SessionStatus | 'MISSED';
 
 export interface RuleResult {
   allowed: boolean;
@@ -180,6 +183,51 @@ export function isSessionStartTimeReached(
 }
 
 /**
+ * Memeriksa apakah sesi yang berstatus 'NOT_STARTED' tanggal jadwalnya sudah terlewat
+ * (strictly sebelum hari ini).
+ */
+export function isSessionMissed(
+  session: Pick<PracticalSession, 'status' | 'date'>,
+  now: Date = new Date()
+): boolean {
+  if (session.status !== 'NOT_STARTED') return false;
+  const dateParts = getSessionDateParts(session.date);
+  if (!dateParts) return false;
+
+  const todayStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    0,
+    0,
+    0,
+    0
+  );
+  const sessionDayStart = new Date(
+    dateParts.year,
+    dateParts.month,
+    dateParts.day,
+    0,
+    0,
+    0,
+    0
+  );
+
+  return sessionDayStart.getTime() < todayStart.getTime();
+}
+
+/**
+ * Mengembalikan status sesi efektif untuk tampilan & alur:
+ * sesi 'NOT_STARTED' dengan tanggal yang sudah lewat dikembalikan sebagai 'MISSED' (Terlewat).
+ */
+export function getEffectiveSessionStatus(
+  session: Pick<PracticalSession, 'status' | 'date'>,
+  now: Date = new Date()
+): EffectiveSessionStatus {
+  return isSessionMissed(session, now) ? 'MISSED' : session.status;
+}
+
+/**
  * Memeriksa apakah waktu praktikum telah berakhir (melewati jam selesai).
  * Digunakan untuk menutup sesi secara otomatis.
  */
@@ -225,6 +273,12 @@ export function canOpen(
     return {
       allowed: false,
       reason: 'Sesi yang sudah ditutup tidak dapat dibuka kembali.',
+    };
+  }
+  if (isSessionMissed(session)) {
+    return {
+      allowed: false,
+      reason: 'Tanggal sesi praktikum telah terlewat tanpa dibuka oleh asisten. Sesi tidak dapat dibuka lagi.',
     };
   }
 
@@ -321,6 +375,12 @@ export function canAttend(
   }
 
   if (session.status === 'NOT_STARTED') {
+    if (isSessionMissed(session)) {
+      return {
+        allowed: false,
+        reason: 'Sesi praktikum telah terlewat karena melewati tanggal jadwal tanpa dibuka oleh asisten.',
+      };
+    }
     return {
       allowed: false,
       reason: 'Sesi praktikum belum dibuka oleh asisten.',

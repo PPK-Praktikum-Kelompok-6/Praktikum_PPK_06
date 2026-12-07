@@ -6,13 +6,16 @@ import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { Screen } from '@/components/ui/Screen';
 import { Colors, Spacing } from '@/constants/theme';
 import { MemberTransferCard } from '@/features/labs/components/MemberTransferCard';
+import { subscribeAllClasses } from '@/services/admin';
 import { AuthUser, subscribeAllUsers } from '@/services/auth';
 import { subscribeLabs } from '@/services/labs';
 import { useCurrentUser } from '@/store/hooks';
+import { PracticalClass } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
 
 export default function AslabMemberTransferScreen() {
   const { currentUser } = useCurrentUser();
+  const [classes, setClasses] = useState<PracticalClass[]>([]);
   const [labs, setLabs] = useState<LabLocation[]>([]);
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [feedback, setFeedback] = useState<{
@@ -28,9 +31,11 @@ export default function AslabMemberTransferScreen() {
   });
 
   useEffect(() => {
+    const unsubClasses = subscribeAllClasses((list) => setClasses(list));
     const unsubLabs = subscribeLabs((list) => setLabs(list));
     const unsubUsers = subscribeAllUsers((list) => setUsers(list));
     return () => {
+      unsubClasses();
       unsubLabs();
       unsubUsers();
     };
@@ -40,17 +45,18 @@ export default function AslabMemberTransferScreen() {
     <Screen scroll withBottomNavPadding contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <AppText variant="caption" color={Colors.primary} weight="bold">
-          DISTRIBUSI ANGGOTA LABORATORIUM
+          DISTRIBUSI ANGGOTA KELAS & LAB
         </AppText>
         <AppText variant="h1" style={styles.title}>
           Perpindahan Anggota
         </AppText>
         <AppText variant="bodySm" color={Colors.textSecondary}>
-          Pindahkan praktikan maupun aslab/asprak antar laboratorium tanpa mengubah jadwal praktikum.
+          Pindahkan praktikan maupun aslab/asprak antar kelas praktikum dengan tujuan ruangan lab yang jelas, tanpa mengubah jadwal sesi.
         </AppText>
       </View>
 
       <MemberTransferCard
+        classes={classes}
         labs={labs}
         users={users}
         currentUserName={currentUser.name}

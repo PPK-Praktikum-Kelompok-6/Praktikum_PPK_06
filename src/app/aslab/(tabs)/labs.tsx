@@ -13,6 +13,7 @@ import { Screen } from '@/components/ui/Screen';
 import { SearchablePicker } from '@/components/ui/SearchablePicker';
 import { OFFICIAL_COURSES } from '@/constants/courses';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { ClassConfigModal } from '@/features/labs/components/ClassConfigModal';
 import { LabConfigModal } from '@/features/labs/components/LabConfigModal';
 import {
   assignAssistantToClass,
@@ -47,6 +48,7 @@ export default function AslabLabsManagementScreen() {
   const [classes, setClasses] = useState<PracticalClass[]>([]);
   const [allUsers, setAllUsers] = useState<AuthUser[]>([]);
   const [selectedClass, setSelectedClass] = useState<PracticalClass | null>(null);
+  const [classModalVisible, setClassModalVisible] = useState(false);
   const [assignModalVisible, setAssignModalVisible] = useState(false);
   const [submittingClass, setSubmittingClass] = useState(false);
 
@@ -388,6 +390,14 @@ export default function AslabLabsManagementScreen() {
         </>
       ) : (
         <>
+          <CustomButton
+            title="+ Tambah Kelas (Single Insert)"
+            variant="primary"
+            size="md"
+            icon={<Icon name="add-circle-outline" size={20} color={Colors.textWhite} />}
+            onPress={() => setClassModalVisible(true)}
+          />
+
           {/* Rekap Penugasan Asprak */}
           <Card variant="accent" padding="md" style={styles.summaryCard}>
             <View style={styles.summaryHeader}>
@@ -533,6 +543,25 @@ export default function AslabLabsManagementScreen() {
             type: 'success',
             title: editingLab ? 'Laboratorium Diperbarui' : 'Laboratorium Ditambahkan',
             message: `Data ${saved.name} (${saved.courseName || 'Umum'}) beserta radius ${saved.radiusMeters} m, batas telat ${saved.gracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES} menit, dan denda ${formatRupiah(saved.fineAmount ?? DEFAULT_FINE_AMOUNT)} berhasil disimpan ke Firestore.`,
+          });
+        }}
+      />
+
+      <ClassConfigModal
+        visible={classModalVisible}
+        onClose={() => setClassModalVisible(false)}
+        existingClasses={classes}
+        labs={labs}
+        assistants={availableAssistants}
+        aslabName={currentUser.name}
+        onSuccess={({ cls, isUpdate }) => {
+          setFeedback({
+            visible: true,
+            type: 'success',
+            title: isUpdate ? 'Kelas Diperbarui' : 'Kelas Baru Ditambahkan',
+            message: `Kelas ${cls.courseName} (${cls.classCode}) di ${cls.room || 'Lab'} berhasil ${
+              isUpdate ? 'diperbarui' : 'ditambahkan'
+            } dengan kode gabung ${cls.studentJoinCode || '-'}.`,
           });
         }}
       />

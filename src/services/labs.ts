@@ -14,13 +14,20 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 
-import { normalizeCourseName } from '@/constants/courses';
+import {
+  generateCoursePrefix,
+  isOfficialCourse,
+  normalizeCourseName,
+} from '@/constants/courses';
 import { PracticalClass, PracticalSession } from '@/types/attendance';
 import { FineRecord, PaymentTransaction } from '@/types/fine';
 import { LabLocation } from '@/types/lab';
-import { isRoomMatchingLab } from '@/utils/geo';
+import { isRoomMatchingLab, normalizeLabRoomName } from '@/utils/geo';
 import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '@/utils/lateness';
+import { isSessionMissed } from '@/store/rules';
+import { getDemoAccounts } from './auth';
 import { db, isFirebaseConfigured } from './firebase';
+import { upsertLocalClassStore } from './sessions';
 
 /**
  * Daftar lokasi resmi Laboratorium Informatika (Gedung E & Gedung AP).
@@ -744,9 +751,21 @@ async function commitBatchOperations(ops: BatchWriteOp[]): Promise<void> {
 async function loadExistingUsersIndex(): Promise<{
   byEmail: Map<string, string>;
   byIdentifier: Map<string, string>;
+  byIdentifierProfile: Map<string, { uid: string; name: string }>;
 }> {
   const byEmail = new Map<string, string>();
   const byIdentifier = new Map<string, string>();
+  const byIdentifierProfile = new Map<string, { uid: string; name: string }>();
+
+  getDemoAccounts().forEach((acc) => {
+    const email = (acc.email || '').trim().toLowerCase();
+    const identifier = (acc.identifier || '').trim().toUpperCase();
+    if (email) byEmail.set(email, acc.uid);
+    if (identifier) {
+      byIdentifier.set(identifier, acc.uid);
+      byIdentifierProfile.set(identifier, { uid: acc.uid, name: acc.name });
+    }
+  });
 
   if (isFirebaseConfigured) {
     try {
@@ -755,15 +774,21 @@ async function loadExistingUsersIndex(): Promise<{
         const data = d.data() as Record<string, any>;
         const email = String(data.email || '').trim().toLowerCase();
         const identifier = String(data.identifier || '').trim().toUpperCase();
+        const name = String(data.name || '').trim();
         if (email) byEmail.set(email, d.id);
-        if (identifier) byIdentifier.set(identifier, d.id);
+        if (identifier) {
+          byIdentifier.set(identifier, d.id);
+          if (name) {
+            byIdentifierProfile.set(identifier, { uid: d.id, name });
+          }
+        }
       });
     } catch (err) {
       console.warn('Gagal membaca indeks users Firestore:', err);
     }
   }
 
-  return { byEmail, byIdentifier };
+  return { byEmail, byIdentifier, byIdentifierProfile };
 }
 
 function resolveTargetClassForRow(
@@ -974,7 +999,7 @@ async function distributeMembersAcrossClasses(params: {
         id: cls.id,
         courseName: normalizeCourseName(cls.courseName),
         classCode,
-        room: cls.room,
+        room: cls.room || 'Lab Informatika',
         isOpen: cls.isOpen ?? true,
         updatedBy: updatedBy || 'Asisten Laboratorium',
         updatedAt: nowIso,
@@ -1090,19 +1115,216 @@ export async function insertStudentsToClasses(
   };
 }
 
+export interface BulkClassRowInput {
+  courseName: string;
+  classCode: string;
+  room: string;
+  assistantCode?: string;
+  assistantId?: string;
+  assistantName?: string;
+  isOpen?: boolean | string;
+}
+
+function parseOptionalClassOpen(
+  raw: boolean | string | undefined,
+  fallback: boolean
+): boolean {
+  if (typeof raw === 'boolean') return raw;
+  const text = (raw || '').trim().toLowerCase();
+  if (!text) return fallback;
+  if (['false', '0', 'tutup', 'closed', 'no'].includes(text)) return false;
+  if (['true', '1', 'buka', 'open', 'yes'].includes(text)) return true;
+  return fallback;
+}
+
 /**
- * Menambahkan 1 atau banyak praktikan ke satu kelas target (`classes`).
+ * Menambahkan atau memperbarui 1 atau banyak kelas praktikum (`classes`)
+ * melalui Single Insert maupun Bulk Insert Aslab.
+ */
+export async function upsertClassesBulk(params: {
+  rows: BulkClassRowInput[];
+  existingClasses: PracticalClass[];
+  updatedBy?: string;
+}): Promise<{
+  insertedCount: number;
+  updatedCount: number;
+  classes: PracticalClass[];
+}> {
+  const { rows, existingClasses, updatedBy } = params;
+  if (rows.length === 0) {
+    throw new Error('Tidak ada data kelas untuk disimpan.');
+  }
+
+  const { byIdentifierProfile } = await loadExistingUsersIndex();
+  const nowIso = new Date().toISOString();
+  const ops: BatchWriteOp[] = [];
+  const labAssistantAdds = new Map<string, Set<string>>();
+  const savedClasses: PracticalClass[] = [];
+
+  let insertedCount = 0;
+  let updatedCount = 0;
+
+  rows.forEach((row, index) => {
+    const courseName = normalizeCourseName(row.courseName);
+    if (!courseName || !isOfficialCourse(courseName)) {
+      throw new Error(
+        `Baris ${index + 1}: "${row.courseName}" bukan salah satu dari 12 mata kuliah resmi.`
+      );
+    }
+
+    const classCode = row.classCode.trim().toUpperCase();
+    if (!classCode) {
+      throw new Error(`Baris ${index + 1}: Kode kelas wajib diisi.`);
+    }
+
+    const room = normalizeLabRoomName(row.room);
+    if (!room) {
+      throw new Error(`Baris ${index + 1}: Ruangan / Lab wajib diisi.`);
+    }
+
+    const existing = existingClasses.find(
+      (c) =>
+        normalizeCourseName(c.courseName).toLowerCase() === courseName.toLowerCase() &&
+        c.classCode.trim().toUpperCase() === classCode
+    );
+
+    const prefix = generateCoursePrefix(courseName);
+    const codeSlug = classCode.replace(/[^A-Z0-9]+/g, '').toLowerCase() || `${index + 1}`;
+    const classId = existing?.id || `class-${prefix.toLowerCase()}-${codeSlug}`;
+
+    let resolvedAssistantId = existing?.assistantId || '';
+    let resolvedAssistantName = existing?.assistantName || 'Belum Ditugaskan';
+    let resolvedAssistantIds = existing?.assistantIds ?? [];
+    let resolvedAssistantNames = existing?.assistantNames ?? [];
+
+    if (row.assistantId !== undefined) {
+      resolvedAssistantId = row.assistantId;
+      resolvedAssistantName =
+        row.assistantId && row.assistantName
+          ? row.assistantName
+          : 'Belum Ditugaskan';
+      resolvedAssistantIds = row.assistantId ? [row.assistantId] : [];
+      resolvedAssistantNames =
+        row.assistantId && row.assistantName ? [row.assistantName] : [];
+    } else if (row.assistantCode && row.assistantCode.trim()) {
+      const astProfile = byIdentifierProfile.get(row.assistantCode.trim().toUpperCase());
+      if (astProfile) {
+        resolvedAssistantId = astProfile.uid;
+        resolvedAssistantName = astProfile.name;
+        resolvedAssistantIds = Array.from(
+          new Set([...resolvedAssistantIds, astProfile.uid])
+        );
+        resolvedAssistantNames = Array.from(
+          new Set([...resolvedAssistantNames, astProfile.name])
+        );
+      }
+    }
+
+    const randDigits = String(100 + ((index * 37 + classCode.charCodeAt(0)) % 899));
+    const studentJoinCode =
+      existing?.studentJoinCode || `${prefix}-${classCode.replace(/[^A-Z0-9]/g, '')}-${randDigits}`;
+    const assistantInviteCode =
+      existing?.assistantInviteCode ||
+      `ASP-${prefix}-${classCode.replace(/[^A-Z0-9]/g, '')}-${randDigits}`;
+    const isOpen = parseOptionalClassOpen(row.isOpen, existing?.isOpen ?? true);
+
+    const nextClass: PracticalClass = {
+      id: classId,
+      courseName,
+      classCode,
+      room,
+      assistantId: resolvedAssistantId,
+      assistantName: resolvedAssistantName,
+      assistantIds: resolvedAssistantIds,
+      assistantNames: resolvedAssistantNames,
+      studentJoinCode,
+      assistantInviteCode,
+      studentIds: existing?.studentIds ?? [],
+      isOpen,
+      createdAt: existing?.createdAt || nowIso,
+    };
+
+    if (existing) {
+      updatedCount++;
+    } else {
+      insertedCount++;
+    }
+    savedClasses.push(nextClass);
+
+    ops.push({
+      ref: doc(db, 'classes', classId),
+      data: {
+        ...nextClass,
+        updatedBy: updatedBy || 'Asisten Laboratorium',
+        updatedAt: nowIso,
+      },
+    });
+
+    if (resolvedAssistantId) {
+      const matchedLab = localLabsStore.find((l) => isRoomMatchingLab(room, l));
+      if (matchedLab) {
+        const set = labAssistantAdds.get(matchedLab.id) || new Set<string>();
+        set.add(resolvedAssistantId);
+        labAssistantAdds.set(matchedLab.id, set);
+      }
+    }
+  });
+
+  labAssistantAdds.forEach((uids, labId) => {
+    ops.push({
+      ref: doc(db, 'labs', labId),
+      data: {
+        assignedAssistantIds: arrayUnion(...Array.from(uids)),
+        updatedBy: updatedBy || 'Asisten Laboratorium',
+        updatedAt: nowIso,
+      },
+    });
+  });
+
+  if (isFirebaseConfigured) {
+    await commitBatchOperations(ops);
+  }
+
+  savedClasses.forEach((cls) => upsertLocalClassStore(cls));
+
+  if (labAssistantAdds.size > 0) {
+    localLabsStore = localLabsStore.map((lab) => {
+      const adds = labAssistantAdds.get(lab.id);
+      if (!adds) return lab;
+      return {
+        ...lab,
+        assignedAssistantIds: Array.from(
+          new Set([...(lab.assignedAssistantIds ?? []), ...Array.from(adds)])
+        ),
+        updatedBy: updatedBy || lab.updatedBy,
+        updatedAt: nowIso,
+      };
+    });
+    notifyLabListeners();
+  }
+
+  return { insertedCount, updatedCount, classes: savedClasses };
+}
+
+/**
+ * Menambahkan 1 praktikan ke satu kelas target (`classes`).
  */
 export async function insertStudentsToClass(
   targetClass: PracticalClass,
   rows: BulkStudentRowInput[],
   updatedBy?: string
-): Promise<{ addedCount: number; createdUsersCount: number; studentIds: string[] }> {
+): Promise<{
+  addedCount: number;
+  createdUsersCount: number;
+  skippedCount: number;
+  studentIds: string[];
+}> {
   if (!targetClass?.id) throw new Error('Kelas tujuan wajib dipilih.');
   const res = await insertStudentsToClasses([targetClass], rows, updatedBy);
   return {
     addedCount: res.addedCount,
     createdUsersCount: res.createdUsersCount,
+    skippedCount: res.skippedCount,
     studentIds: res.studentIds,
   };
 }
@@ -1151,77 +1373,91 @@ export async function insertAssistantsToClass(
   targetClass: PracticalClass,
   rows: BulkAssistantRowInput[],
   updatedBy?: string
-): Promise<{ addedCount: number; createdUsersCount: number; assistantIds: string[] }> {
+): Promise<{
+  addedCount: number;
+  createdUsersCount: number;
+  skippedCount: number;
+  assistantIds: string[];
+}> {
   if (!targetClass?.id) throw new Error('Kelas tujuan wajib dipilih.');
   const res = await insertAssistantsToClasses([targetClass], rows, updatedBy);
   return {
     addedCount: res.addedCount,
     createdUsersCount: res.createdUsersCount,
+    skippedCount: res.skippedCount,
     assistantIds: res.assistantIds,
   };
 }
 
-/**
- * Memindahkan 1 praktikan antar laboratorium (TANPA perpindahan jadwal praktikum).
- */
-export async function transferStudentBetweenLabs(params: {
-  studentId: string;
-  fromLabId: string;
-  toLabId: string;
+async function syncLabsAfterClassTransfer(params: {
+  memberId: string;
+  role: 'STUDENT' | 'ASSISTANT';
+  fromClass: PracticalClass;
+  toClass: PracticalClass;
+  allClasses: PracticalClass[];
+  labs: LabLocation[];
   updatedBy?: string;
+  nowIso: string;
 }): Promise<void> {
-  const { studentId, fromLabId, toLabId, updatedBy } = params;
-  if (!studentId || !fromLabId || !toLabId) {
-    throw new Error('Data praktikan, lab asal, dan lab tujuan wajib diisi.');
-  }
-  if (fromLabId === toLabId) {
-    throw new Error('Laboratorium tujuan harus berbeda dari laboratorium asal.');
-  }
+  const { memberId, role, fromClass, toClass, allClasses, labs, updatedBy, nowIso } = params;
+  const fromLab = labs.find((l) => isRoomMatchingLab(fromClass.room, l));
+  const toLab = labs.find((l) => isRoomMatchingLab(toClass.room, l));
 
-  const nowIso = new Date().toISOString();
+  const fieldName = role === 'STUDENT' ? 'assignedStudentIds' : 'assignedAssistantIds';
+
+  // Cek apakah anggota masih punya kelas lain di lab asal setelah dipindahkan
+  const stillInFromLab = fromLab
+    ? allClasses.some((c) => {
+        if (c.id === fromClass.id || !isRoomMatchingLab(c.room, fromLab)) return false;
+        if (c.id === toClass.id) return true;
+        if (role === 'STUDENT') {
+          return (c.studentIds ?? []).includes(memberId);
+        }
+        const astIds = c.assistantIds ?? (c.assistantId ? [c.assistantId] : []);
+        return astIds.includes(memberId);
+      })
+    : false;
+
+  const shouldRemoveFromSourceLab =
+    Boolean(fromLab) && fromLab!.id !== toLab?.id && !stillInFromLab;
 
   if (isFirebaseConfigured) {
-    try {
-      const fromRef = doc(db, 'labs', fromLabId);
-      const toRef = doc(db, 'labs', toLabId);
-      const fromSnap = await getDoc(fromRef);
-      if (fromSnap.exists()) {
-        await updateDoc(fromRef, {
-          assignedStudentIds: arrayRemove(studentId),
-          updatedBy: updatedBy || 'Asisten Laboratorium',
-          updatedAt: nowIso,
-        });
-      }
+    if (shouldRemoveFromSourceLab && fromLab) {
+      await updateDoc(doc(db, 'labs', fromLab.id), {
+        [fieldName]: arrayRemove(memberId),
+        updatedBy: updatedBy || 'Asisten Laboratorium',
+        updatedAt: nowIso,
+      }).catch(() => {});
+    }
+    if (toLab) {
       await setDoc(
-        toRef,
+        doc(db, 'labs', toLab.id),
         {
-          assignedStudentIds: arrayUnion(studentId),
+          [fieldName]: arrayUnion(memberId),
           updatedBy: updatedBy || 'Asisten Laboratorium',
           updatedAt: nowIso,
         },
         { merge: true }
-      );
-    } catch (err) {
-      console.warn('Gagal memindahkan praktikan di Firestore:', err);
+      ).catch(() => {});
     }
   }
 
   localLabsStore = localLabsStore.map((lab) => {
-    if (lab.id === fromLabId) {
+    const currentList =
+      role === 'STUDENT'
+        ? lab.assignedStudentIds ?? []
+        : lab.assignedAssistantIds ?? [];
+    if (shouldRemoveFromSourceLab && fromLab && lab.id === fromLab.id) {
       return {
         ...lab,
-        assignedStudentIds: (lab.assignedStudentIds ?? []).filter(
-          (id) => id !== studentId
-        ),
+        [fieldName]: currentList.filter((id) => id !== memberId),
         updatedAt: nowIso,
       };
     }
-    if (lab.id === toLabId) {
+    if (toLab && lab.id === toLab.id) {
       return {
         ...lab,
-        assignedStudentIds: Array.from(
-          new Set([...(lab.assignedStudentIds ?? []), studentId])
-        ),
+        [fieldName]: Array.from(new Set([...currentList, memberId])),
         updatedAt: nowIso,
       };
     }
@@ -1231,72 +1467,222 @@ export async function transferStudentBetweenLabs(params: {
 }
 
 /**
- * Memindahkan 1 aslab / asprak antar laboratorium (TANPA perpindahan jadwal praktikum).
+ * Memindahkan 1 praktikan antar kelas praktikum (beserta sinkronisasi enrolledClasses & lab terkait,
+ * TANPA perpindahan jadwal sesi).
  */
-export async function transferAssistantBetweenLabs(params: {
-  assistantId: string;
-  fromLabId: string;
-  toLabId: string;
+export async function transferStudentBetweenClasses(params: {
+  studentId: string;
+  fromClass: PracticalClass;
+  toClass: PracticalClass;
+  allClasses: PracticalClass[];
+  labs: LabLocation[];
   updatedBy?: string;
 }): Promise<void> {
-  const { assistantId, fromLabId, toLabId, updatedBy } = params;
-  if (!assistantId || !fromLabId || !toLabId) {
-    throw new Error('Data aslab/asprak, lab asal, dan lab tujuan wajib diisi.');
+  const { studentId, fromClass, toClass, allClasses, labs, updatedBy } = params;
+  if (!studentId || !fromClass?.id || !toClass?.id) {
+    throw new Error('Data praktikan, kelas asal, dan kelas tujuan wajib diisi.');
   }
-  if (fromLabId === toLabId) {
-    throw new Error('Laboratorium tujuan harus berbeda dari laboratorium asal.');
+  if (fromClass.id === toClass.id) {
+    throw new Error('Kelas tujuan harus berbeda dari kelas asal.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const fromCode = fromClass.classCode.trim().toUpperCase();
+  const toCode = toClass.classCode.trim().toUpperCase();
+
+  const stillHasFromCodeElsewhere = allClasses.some(
+    (c) =>
+      c.id !== fromClass.id &&
+      c.classCode.trim().toUpperCase() === fromCode &&
+      (c.id === toClass.id || (c.studentIds ?? []).includes(studentId))
+  );
+
+  if (isFirebaseConfigured) {
+    await updateDoc(doc(db, 'classes', fromClass.id), {
+      studentIds: arrayRemove(studentId),
+      updatedBy: updatedBy || 'Asisten Laboratorium',
+      updatedAt: nowIso,
+    }).catch(() => {});
+
+    await setDoc(
+      doc(db, 'classes', toClass.id),
+      {
+        studentIds: arrayUnion(studentId),
+        updatedBy: updatedBy || 'Asisten Laboratorium',
+        updatedAt: nowIso,
+      },
+      { merge: true }
+    );
+
+    const userRef = doc(db, 'users', studentId);
+    const userSnap = await getDoc(userRef).catch(() => null);
+    if (userSnap?.exists()) {
+      if (!stillHasFromCodeElsewhere && fromCode !== toCode) {
+        await updateDoc(userRef, {
+          enrolledClasses: arrayRemove(fromCode),
+          updatedAt: nowIso,
+        }).catch(() => {});
+      }
+      if (toCode) {
+        await updateDoc(userRef, {
+          enrolledClasses: arrayUnion(toCode),
+          updatedAt: nowIso,
+        }).catch(() => {});
+      }
+    }
+  }
+
+  upsertLocalClassStore({
+    ...fromClass,
+    studentIds: (fromClass.studentIds ?? []).filter((id) => id !== studentId),
+  });
+  upsertLocalClassStore({
+    ...toClass,
+    studentIds: Array.from(new Set([...(toClass.studentIds ?? []), studentId])),
+  });
+
+  await syncLabsAfterClassTransfer({
+    memberId: studentId,
+    role: 'STUDENT',
+    fromClass,
+    toClass,
+    allClasses,
+    labs,
+    updatedBy,
+    nowIso,
+  });
+}
+
+/**
+ * Memindahkan 1 aslab / asprak antar kelas praktikum (beserta sinkronisasi lab terkait,
+ * TANPA perpindahan jadwal sesi).
+ */
+export async function transferAssistantBetweenClasses(params: {
+  assistantId: string;
+  assistantName: string;
+  fromClass: PracticalClass;
+  toClass: PracticalClass;
+  allClasses: PracticalClass[];
+  labs: LabLocation[];
+  updatedBy?: string;
+}): Promise<void> {
+  const {
+    assistantId,
+    assistantName,
+    fromClass,
+    toClass,
+    allClasses,
+    labs,
+    updatedBy,
+  } = params;
+  if (!assistantId || !fromClass?.id || !toClass?.id) {
+    throw new Error('Data aslab/asprak, kelas asal, dan kelas tujuan wajib diisi.');
+  }
+  if (fromClass.id === toClass.id) {
+    throw new Error('Kelas tujuan harus berbeda dari kelas asal.');
   }
 
   const nowIso = new Date().toISOString();
 
+  // Hitung ulang daftar asisten di kelas asal
+  const existingFromIds =
+    fromClass.assistantIds && fromClass.assistantIds.length > 0
+      ? fromClass.assistantIds
+      : fromClass.assistantId
+      ? [fromClass.assistantId]
+      : [];
+  const existingFromNames =
+    fromClass.assistantNames && fromClass.assistantNames.length > 0
+      ? fromClass.assistantNames
+      : fromClass.assistantName && fromClass.assistantName !== 'Belum Ditugaskan'
+      ? [fromClass.assistantName]
+      : [];
+
+  const nextFromPairs = existingFromIds
+    .map((id, idx) => ({ id, name: existingFromNames[idx] || '' }))
+    .filter((entry) => entry.id !== assistantId);
+
+  const nextFromIds = nextFromPairs.map((p) => p.id);
+  const nextFromNames = nextFromPairs.map((p) => p.name).filter(Boolean);
+  const nextFromPrimaryId = nextFromIds[0] || '';
+  const nextFromPrimaryName =
+    nextFromNames.length > 0 ? nextFromNames.join(', ') : 'Belum Ditugaskan';
+
+  // Hitung ulang daftar asisten di kelas tujuan
+  const existingToIds =
+    toClass.assistantIds && toClass.assistantIds.length > 0
+      ? toClass.assistantIds
+      : toClass.assistantId
+      ? [toClass.assistantId]
+      : [];
+  const existingToNames =
+    toClass.assistantNames && toClass.assistantNames.length > 0
+      ? toClass.assistantNames
+      : toClass.assistantName && toClass.assistantName !== 'Belum Ditugaskan'
+      ? [toClass.assistantName]
+      : [];
+
+  const nextToIds = Array.from(new Set([...existingToIds, assistantId]));
+  const nextToNames = Array.from(
+    new Set([...existingToNames, assistantName].filter(Boolean))
+  );
+  const nextToPrimaryId = toClass.assistantId || assistantId;
+  const nextToPrimaryName =
+    nextToNames.length > 0 ? nextToNames.join(', ') : assistantName;
+
   if (isFirebaseConfigured) {
-    try {
-      const fromRef = doc(db, 'labs', fromLabId);
-      const toRef = doc(db, 'labs', toLabId);
-      const fromSnap = await getDoc(fromRef);
-      if (fromSnap.exists()) {
-        await updateDoc(fromRef, {
-          assignedAssistantIds: arrayRemove(assistantId),
-          updatedBy: updatedBy || 'Asisten Laboratorium',
-          updatedAt: nowIso,
-        });
-      }
-      await setDoc(
-        toRef,
-        {
-          assignedAssistantIds: arrayUnion(assistantId),
-          updatedBy: updatedBy || 'Asisten Laboratorium',
-          updatedAt: nowIso,
-        },
-        { merge: true }
-      );
-    } catch (err) {
-      console.warn('Gagal memindahkan aslab/asprak di Firestore:', err);
-    }
+    await setDoc(
+      doc(db, 'classes', fromClass.id),
+      {
+        assistantId: nextFromPrimaryId,
+        assistantName: nextFromPrimaryName,
+        assistantIds: nextFromIds,
+        assistantNames: nextFromNames,
+        updatedBy: updatedBy || 'Asisten Laboratorium',
+        updatedAt: nowIso,
+      },
+      { merge: true }
+    );
+
+    await setDoc(
+      doc(db, 'classes', toClass.id),
+      {
+        assistantId: nextToPrimaryId,
+        assistantName: nextToPrimaryName,
+        assistantIds: nextToIds,
+        assistantNames: nextToNames,
+        updatedBy: updatedBy || 'Asisten Laboratorium',
+        updatedAt: nowIso,
+      },
+      { merge: true }
+    );
   }
 
-  localLabsStore = localLabsStore.map((lab) => {
-    if (lab.id === fromLabId) {
-      return {
-        ...lab,
-        assignedAssistantIds: (lab.assignedAssistantIds ?? []).filter(
-          (id) => id !== assistantId
-        ),
-        updatedAt: nowIso,
-      };
-    }
-    if (lab.id === toLabId) {
-      return {
-        ...lab,
-        assignedAssistantIds: Array.from(
-          new Set([...(lab.assignedAssistantIds ?? []), assistantId])
-        ),
-        updatedAt: nowIso,
-      };
-    }
-    return lab;
+  upsertLocalClassStore({
+    ...fromClass,
+    assistantId: nextFromPrimaryId,
+    assistantName: nextFromPrimaryName,
+    assistantIds: nextFromIds,
+    assistantNames: nextFromNames,
   });
-  notifyLabListeners();
+  upsertLocalClassStore({
+    ...toClass,
+    assistantId: nextToPrimaryId,
+    assistantName: nextToPrimaryName,
+    assistantIds: nextToIds,
+    assistantNames: nextToNames,
+  });
+
+  await syncLabsAfterClassTransfer({
+    memberId: assistantId,
+    role: 'ASSISTANT',
+    fromClass,
+    toClass,
+    allClasses,
+    labs,
+    updatedBy,
+    nowIso,
+  });
 }
 
 // ============================================================================
@@ -1491,7 +1877,7 @@ export function buildLabStatusesOverview(
     const matched = sessions.filter((s) => isRoomMatchingLab(s.room, lab));
     const activeSession = matched.find((s) => s.status === 'OPEN');
     const upcomingList = matched
-      .filter((s) => s.status === 'NOT_STARTED')
+      .filter((s) => s.status === 'NOT_STARTED' && !isSessionMissed(s))
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     const closedList = matched
       .filter((s) => s.status === 'CLOSED')

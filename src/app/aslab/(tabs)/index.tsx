@@ -1,3 +1,4 @@
+import { Href, router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -27,7 +28,8 @@ import {
   subscribeAllSessions,
 } from '@/services/sessions';
 import { useCurrentUser } from '@/store/hooks';
-import { PracticalClass, PracticalSession, SessionStatus } from '@/types/attendance';
+import { EffectiveSessionStatus } from '@/store/rules';
+import { PracticalClass, PracticalSession } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
 import { formatTime } from '@/utils/formatTime';
 import {
@@ -42,7 +44,7 @@ export default function AslabDashboardScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [courseFilter, setCourseFilter] = useState<string>('ALL');
   const [classFilter, setClassFilter] = useState<string>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | SessionStatus>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | EffectiveSessionStatus>('ALL');
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [calendarVisible, setCalendarVisible] = useState(false);
 
@@ -330,6 +332,7 @@ export default function AslabDashboardScreen() {
           setSelectedLab(lab);
           setModalVisible(true);
         }}
+        onOpenMissedPage={() => router.push('/aslab/missed' as Href)}
       />
 
       {/* Kalender Jadwal Terisi (Modal Mengambang) */}

@@ -165,6 +165,7 @@ export const MinTouch = 48;
 
 export const StatusLabel = {
   waiting: 'Belum Dimulai',
+  missed: 'Terlewat',
   open: 'Dibuka',
   closed: 'Ditutup',
   attended: 'Sudah Hadir',

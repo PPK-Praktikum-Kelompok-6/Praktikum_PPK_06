@@ -13,7 +13,8 @@ import { Badge } from '@/components/ui/Badge';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 import { StatusBadge } from '@/features/sessions/components/StatusBadge';
-import { PracticalSession, SessionStatus } from '@/types/attendance';
+import { EffectiveSessionStatus, getEffectiveSessionStatus } from '@/store/rules';
+import { PracticalSession } from '@/types/attendance';
 import { PermitStatus } from '@/types/permit';
 import { formatDateIndonesian } from '@/utils/formatTime';
 import {
@@ -37,10 +38,11 @@ export interface SessionCalendarModalProps {
 
 const WEEKDAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
-const STATUS_FILTER_OPTIONS: { key: 'ALL' | SessionStatus; label: string }[] = [
+const STATUS_FILTER_OPTIONS: { key: 'ALL' | EffectiveSessionStatus; label: string }[] = [
   { key: 'ALL', label: 'Semua' },
   { key: 'OPEN', label: 'Dibuka' },
   { key: 'NOT_STARTED', label: 'Belum Mulai' },
+  { key: 'MISSED', label: 'Terlewat' },
   { key: 'CLOSED', label: 'Ditutup' },
 ];
 
@@ -59,7 +61,7 @@ export function SessionCalendarModal({
 }: SessionCalendarModalProps) {
   const insets = useSafeAreaInsets();
   const todayKey = useMemo(() => getTodayDateKey(), []);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | SessionStatus>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | EffectiveSessionStatus>('ALL');
   const [sheetDateKey, setSheetDateKey] = useState<string | null>(null);
   const [viewCursor, setViewCursor] = useState(() => {
     const now = new Date();
@@ -75,7 +77,7 @@ export function SessionCalendarModal({
 
   const filteredSessions = useMemo(() => {
     if (statusFilter === 'ALL') return sessions;
-    return sessions.filter((s) => s.status === statusFilter);
+    return sessions.filter((s) => getEffectiveSessionStatus(s) === statusFilter);
   }, [sessions, statusFilter]);
 
   const sessionsByDate = useMemo(
@@ -426,7 +428,11 @@ export function SessionCalendarModal({
                           ) : permitStatus === 'PENDING' ? (
                             <Badge label="Izin Diproses" variant="waiting" size="sm" />
                           ) : (
-                            <StatusBadge status={session.status} size="sm" />
+                            <StatusBadge
+                              status={session.status}
+                              sessionDate={session.date}
+                              size="sm"
+                            />
                           )}
                         </View>
 

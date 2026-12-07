@@ -326,7 +326,11 @@ export default function AssistantRecapRoute() {
                 Asprak: {session.assistantName}
               </AppText>
             </View>
-            <StatusBadge status={session.status} size="sm" />
+            <StatusBadge
+              status={session.status}
+              sessionDate={session.date}
+              size="sm"
+            />
           </View>
 
           <View style={styles.progressSection}>

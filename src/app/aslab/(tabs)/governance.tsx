@@ -29,6 +29,7 @@ import {
 import { AuthUser } from '@/services/auth';
 import { useCurrentUser } from '@/store/hooks';
 import { SessionChangeRequest } from '@/types/attendance';
+import { formatDateIndonesian } from '@/utils/formatTime';
 
 type GovernanceSection = 'REQUESTS' | 'APPROVALS';
 type RequestFilterType = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -324,23 +325,23 @@ export default function AslabGovernanceScreen() {
                       </AppText>
                     </View>
 
-                    {!isDelete && (req.newTimeSlot || req.newRoom) ? (
+                    {!isDelete && (req.newTimeSlot || req.newRoom || req.newDate) ? (
                       <View style={styles.rescheduleDetailBox}>
                         <AppText variant="caption" weight="semibold" color={Colors.primaryDark}>
                           Rincian Perubahan yang Diajukan:
                         </AppText>
                         {[
+                          req.newDate
+                            ? {
+                                icon: 'calendar' as const,
+                                text: `Tanggal Baru: ${formatDateIndonesian(req.newDate)}`,
+                              }
+                            : null,
                           req.newTimeSlot
                             ? { icon: 'clock' as const, text: `Jam Baru: ${req.newTimeSlot}` }
                             : null,
                           req.newRoom
                             ? { icon: 'location' as const, text: `Ruangan Baru: ${req.newRoom}` }
-                            : null,
-                          req.newDate
-                            ? {
-                                icon: 'calendar' as const,
-                                text: `Tanggal Baru: ${new Date(req.newDate).toLocaleDateString('id-ID')}`,
-                              }
                             : null,
                         ].map((item) =>
                           item ? (

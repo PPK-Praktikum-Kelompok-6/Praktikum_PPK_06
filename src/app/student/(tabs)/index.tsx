@@ -27,6 +27,7 @@ import { SessionCalendarModal } from '@/features/sessions/components/SessionCale
 import { SessionCard } from '@/features/sessions/components/SessionCard';
 import { StatusBadge } from '@/features/sessions/components/StatusBadge';
 import { subscribeAllClasses } from '@/services/admin';
+import { isSessionMissed } from '@/store/rules';
 import { subscribeStudentAttendance } from '@/services/attendance';
 import { PermitRequest, subscribeStudentPermits } from '@/services/permits';
 import {
@@ -280,7 +281,12 @@ export default function StudentScheduleRoute() {
 
   const activeSession = sourceSessions.find((s) => s.status === 'OPEN');
   const upcomingSpotlight = sourceSessions
-    .filter((s) => s.status === 'NOT_STARTED' && s.id !== activeSession?.id)
+    .filter(
+      (s) =>
+        s.status === 'NOT_STARTED' &&
+        !isSessionMissed(s) &&
+        s.id !== activeSession?.id
+    )
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
     .slice(0, 3);
 
@@ -509,7 +515,11 @@ export default function StudentScheduleRoute() {
                         {attended ? (
                           <Badge label="Hadir" variant="attended" size="sm" />
                         ) : (
-                          <StatusBadge status={session.status} size="sm" />
+                          <StatusBadge
+                            status={session.status}
+                            sessionDate={session.date}
+                            size="sm"
+                          />
                         )}
                         <Icon name="chevron-forward" size={16} color={Colors.textMuted} />
                       </View>

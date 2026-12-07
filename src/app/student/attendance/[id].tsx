@@ -18,6 +18,7 @@ import { subscribeToSessionAttendance } from '@/services/attendance';
 import { PermitRequest, subscribeStudentPermits } from '@/services/permits';
 import { PracticalClass, subscribeSessionDoc } from '@/services/sessions';
 import { useAttendance, useCurrentUser, useSessions } from '@/store/hooks';
+import { isSessionMissed } from '@/store/rules';
 import { AttendanceRecord, PracticalSession } from '@/types/attendance';
 import { formatDateIndonesian } from '@/utils/formatTime';
 import { isPresentAttendanceRecord } from '@/utils/lateness';
@@ -236,7 +237,11 @@ export default function StudentAttendanceDetailRoute() {
               {session.courseName}
             </AppText>
           </View>
-          <StatusBadge status={session.status} attended={attended} />
+          <StatusBadge
+            status={session.status}
+            sessionDate={session.date}
+            attended={attended}
+          />
         </View>
 
         <View style={styles.divider} />
@@ -383,6 +388,8 @@ export default function StudentAttendanceDetailRoute() {
                 <AppText variant="caption" color={Colors.textMuted}>
                   {session.status === 'OPEN'
                     ? 'Sesi sedang dibuka. Silakan lakukan check-in kehadiran.'
+                    : isSessionMissed(session)
+                    ? 'Sesi praktikum telah terlewat (melewati tanggal jadwal).'
                     : session.status === 'NOT_STARTED'
                     ? 'Sesi belum dibuka oleh Asisten Praktikum.'
                     : 'Sesi praktikum telah ditutup.'}
@@ -416,6 +423,15 @@ export default function StudentAttendanceDetailRoute() {
                     })
                   }
                 />
+              ) : isSessionMissed(session) ? (
+                <CustomButton
+                  title="Sesi Terlewat"
+                  variant="secondary"
+                  size="lg"
+                  disabled
+                  icon={<Icon name="alert-circle-outline" size={20} color={Colors.danger} />}
+                  onPress={() => {}}
+                />
               ) : session.status === 'NOT_STARTED' ? (
                 <CustomButton
                   title="Sesi Belum Dibuka"
@@ -436,7 +452,7 @@ export default function StudentAttendanceDetailRoute() {
                 />
               )}
 
-              {session.status !== 'CLOSED' && (
+              {session.status !== 'CLOSED' && !isSessionMissed(session) && (
                 <Pressable
                   hitSlop={4}
                   style={styles.permitLinkBtn}

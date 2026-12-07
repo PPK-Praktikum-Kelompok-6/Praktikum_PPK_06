@@ -1,8 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
+import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -10,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -31,6 +34,7 @@ import {
   insertAssistantsToClasses,
   insertStudentsToClass,
   insertStudentsToClasses,
+  upsertClassesBulk,
 } from '@/services/labs';
 import { useCurrentUser } from '@/store/hooks';
 import { PracticalClass } from '@/types/attendance';
@@ -47,6 +51,47 @@ import {
 
 const ALL_CLASSES_TARGET = 'ALL_CLASSES';
 
+/**
+ * Membaca konten teks CSV secara aman lintas platform (Android SAF/content://, Expo Go cache, iOS, & Web).
+ */
+async function readPickedCsvText(asset: DocumentPicker.DocumentPickerAsset): Promise<string> {
+  const webFile = (asset as { file?: { text?: () => Promise<string> } }).file;
+  if (webFile && typeof webFile.text === 'function') {
+    return webFile.text();
+  }
+
+  if (Platform.OS === 'web') {
+    const resp = await fetch(asset.uri);
+    return resp.text();
+  }
+
+  // Pada Android/iOS, coba Legacy readAsStringAsync terlebih dahulu karena mendukung content:// & cache Expo Go
+  try {
+    return await LegacyFileSystem.readAsStringAsync(asset.uri);
+  } catch {
+    // Jika provider menolak baca langsung, salin ke direktori cache internal lalu baca salinannya
+    if (LegacyFileSystem.cacheDirectory) {
+      const tempUri = `${LegacyFileSystem.cacheDirectory}bulk-import-${Date.now()}.csv`;
+      try {
+        await LegacyFileSystem.copyAsync({ from: asset.uri, to: tempUri });
+        const content = await LegacyFileSystem.readAsStringAsync(tempUri);
+        LegacyFileSystem.deleteAsync(tempUri, { idempotent: true }).catch(() => {});
+        return content;
+      } catch {
+        // Lanjut ke fallback berikutnya
+      }
+    }
+
+    try {
+      const pickedFile = new File(asset.uri);
+      return await pickedFile.text();
+    } catch {
+      const resp = await fetch(asset.uri);
+      return resp.text();
+    }
+  }
+}
+
 const BULK_TABS: { key: BulkInsertKind; title: string; subtitle: string }[] = [
   {
     key: 'LABS',
@@ -54,14 +99,20 @@ const BULK_TABS: { key: BulkInsertKind; title: string; subtitle: string }[] = [
     subtitle: 'Tambahkan satu atau banyak laboratorium untuk 1 mata kuliah pilihan.',
   },
   {
+    key: 'CLASSES',
+    title: '2. Kelas',
+    subtitle:
+      'Tambahkan satu atau banyak kelas praktikum (mata kuliah resmi, kode kelas, ruangan lab, & kode asprak opsional).',
+  },
+  {
     key: 'STUDENTS',
-    title: '2. Praktikan',
+    title: '3. Praktikan',
     subtitle:
       'Tambahkan satu atau banyak praktikan ke kelas target tertentu atau ke Semua Kelas dengan filter.',
   },
   {
     key: 'ASSISTANTS',
-    title: '3. Asprak',
+    title: '4. Asprak',
     subtitle:
       'Tambahkan satu atau banyak asprak ke kelas target tertentu atau ke Semua Kelas dengan filter.',
   },
@@ -69,6 +120,7 @@ const BULK_TABS: { key: BulkInsertKind; title: string; subtitle: string }[] = [
 
 export default function AslabBulkInsertScreen() {
   const { currentUser } = useCurrentUser();
+  const insets = useSafeAreaInsets();
   const [activeKind, setActiveKind] = useState<BulkInsertKind>('LABS');
   const [classes, setClasses] = useState<PracticalClass[]>([]);
 
@@ -88,6 +140,7 @@ export default function AslabBulkInsertScreen() {
     Record<BulkInsertKind, BulkStagingRow<Record<string, string>>[]>
   >({
     LABS: [],
+    CLASSES: [],
     STUDENTS: [],
     ASSISTANTS: [],
   });
@@ -95,6 +148,8 @@ export default function AslabBulkInsertScreen() {
   const [downloading, setDownloading] = useState(false);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pasteModalVisible, setPasteModalVisible] = useState(false);
+  const [pastedCsvText, setPastedCsvText] = useState('');
 
   const [feedback, setFeedback] = useState<{
     visible: boolean;
@@ -176,7 +231,10 @@ export default function AslabBulkInsertScreen() {
   const handleDownloadTemplate = async () => {
     setDownloading(true);
     try {
-      const csv = generateBulkCsvTemplate(activeKind, isAllClassesTarget);
+      const csv = generateBulkCsvTemplate(
+        activeKind,
+        activeKind === 'CLASSES' ? true : isAllClassesTarget
+      );
       const filename = getBulkTemplateFilename(activeKind);
 
       if (Platform.OS === 'web') {
@@ -230,6 +288,47 @@ export default function AslabBulkInsertScreen() {
     }
   };
 
+  const applyParsedCsvText = (csvText: string): boolean => {
+    const parsedRows = parseBulkCsv(activeKind, csvText);
+    if (parsedRows.length === 0) {
+      setFeedback({
+        visible: true,
+        type: 'warning',
+        title: 'File CSV Kosong',
+        message:
+          'Tidak ditemukan baris data yang valid. Pastikan format kolom sesuai template.',
+      });
+      return false;
+    }
+
+    // Jika CSV Praktikan/Asprak memuat lebih dari 1 kelas (misal file semua kelas 120 baris),
+    // otomatis aktifkan target "Semua Kelas" agar tidak terlewat di 1 kelas saja.
+    if (activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS') {
+      const distinctClassKeys = new Set<string>();
+      parsedRows.forEach((row) => {
+        const course = (row.data.courseName || '').trim().toLowerCase();
+        const code = (row.data.classCode || '').trim().toUpperCase();
+        if (course || code) {
+          distinctClassKeys.add(`${course}__${code}`);
+        }
+      });
+
+      if (distinctClassKeys.size > 1) {
+        if (activeKind === 'STUDENTS') {
+          setSelectedClassIdForStudents(ALL_CLASSES_TARGET);
+        } else {
+          setSelectedClassIdForAssistants(ALL_CLASSES_TARGET);
+        }
+        setAllClassesCourseFilter('ALL');
+        setAllClassesOnlyOpen(false);
+        setAllClassesSearchQuery('');
+      }
+    }
+
+    setRowsForActiveKind(() => parsedRows);
+    return true;
+  };
+
   /**
    * Unggah & parse CSV menjadi baris staging interaktif di ScrollView.
    */
@@ -246,35 +345,16 @@ export default function AslabBulkInsertScreen() {
       }
 
       const asset = result.assets[0];
-      let csvText = '';
-
-      if (Platform.OS === 'web') {
-        const resp = await fetch(asset.uri);
-        csvText = await resp.text();
-      } else {
-        const pickedFile = new File(asset.uri);
-        csvText = await pickedFile.text();
-      }
-
-      const parsedRows = parseBulkCsv(activeKind, csvText);
-      if (parsedRows.length === 0) {
-        setFeedback({
-          visible: true,
-          type: 'warning',
-          title: 'File CSV Kosong',
-          message:
-            'Tidak ditemukan baris data di dalam file yang diunggah. Pastikan format mengikuti template.',
-        });
-        return;
-      }
-
-      setRowsForActiveKind(() => parsedRows);
+      const csvText = await readPickedCsvText(asset);
+      applyParsedCsvText(csvText);
     } catch (err: any) {
       setFeedback({
         visible: true,
         type: 'error',
         title: 'Gagal Membaca File CSV',
-        message: err?.message || 'Pastikan file yang dipilih berformat teks CSV yang valid.',
+        message: `${
+          err?.message || 'Pastikan file yang dipilih berformat teks CSV yang valid.'
+        }\n\nTips: Anda juga bisa menyalin isi CSV lalu memakai tombol "Tempel Teks CSV".`,
       });
     } finally {
       setPicking(false);
@@ -282,9 +362,28 @@ export default function AslabBulkInsertScreen() {
   };
 
   const handleLoadSampleRows = () => {
-    const sampleCsv = generateBulkCsvTemplate(activeKind, isAllClassesTarget);
-    const parsed = parseBulkCsv(activeKind, sampleCsv);
-    setRowsForActiveKind(() => parsed);
+    const sampleCsv = generateBulkCsvTemplate(
+      activeKind,
+      activeKind === 'CLASSES' ? true : isAllClassesTarget
+    );
+    applyParsedCsvText(sampleCsv);
+  };
+
+  const handleApplyPastedCsv = () => {
+    if (!pastedCsvText.trim()) {
+      setFeedback({
+        visible: true,
+        type: 'warning',
+        title: 'Teks CSV Kosong',
+        message: 'Tempelkan isi CSV terlebih dahulu sebelum memproses.',
+      });
+      return;
+    }
+    const ok = applyParsedCsvText(pastedCsvText);
+    if (ok) {
+      setPasteModalVisible(false);
+      setPastedCsvText('');
+    }
   };
 
   const handleAddSingleRow = () => {
@@ -297,6 +396,12 @@ export default function AslabBulkInsertScreen() {
             radiusMeters: '50',
             gracePeriodMinutes: '15',
             fineAmount: '10000',
+          }
+        : activeKind === 'CLASSES'
+        ? {
+            courseName: selectedCourse || OFFICIAL_COURSES[5],
+            room: 'Lab D',
+            isOpen: 'true',
           }
         : undefined;
     const blankRow = createEmptyStagingRow(activeKind, prefill);
@@ -390,6 +495,30 @@ export default function AslabBulkInsertScreen() {
           title: 'Laboratorium Berhasil Disimpan!',
           message: `${res.insertedCount} laboratorium untuk mata kuliah ${selectedCourse} telah disimpan ke Cloud Firestore.`,
         });
+      } else if (activeKind === 'CLASSES') {
+        const res = await upsertClassesBulk({
+          existingClasses: classes,
+          updatedBy: currentUser.name,
+          rows: acceptedRows.map((r) => ({
+            courseName: r.data.courseName,
+            classCode: r.data.classCode,
+            room: r.data.room,
+            assistantCode: r.data.assistantCode,
+            isOpen: r.data.isOpen,
+          })),
+        });
+
+        setRowsForActiveKind((prev) =>
+          prev.filter((r) => r.decision !== 'ACCEPTED')
+        );
+        setFeedback({
+          visible: true,
+          type: 'success',
+          title: 'Kelas Praktikum Disimpan!',
+          message: `${res.insertedCount} kelas baru ditambahkan${
+            res.updatedCount > 0 ? ` dan ${res.updatedCount} kelas diperbarui` : ''
+          }. Total ${res.classes.length} kelas kini siap digunakan untuk presensi & plotting anggota.`,
+        });
       } else if (activeKind === 'STUDENTS') {
         const studentRows = acceptedRows.map((r) => ({
           studentName: r.data.studentName,
@@ -436,6 +565,11 @@ export default function AslabBulkInsertScreen() {
             studentRows,
             currentUser.name
           );
+          if (res.addedCount === 0 && res.skippedCount > 0) {
+            throw new Error(
+              `${res.skippedCount} baris dilewati karena courseName/classCode di CSV tidak cocok dengan "${targetClass.courseName} (${targetClass.classCode})". Pilih "Semua Kelas" pada target kelas untuk distribusi multi-kelas.`
+            );
+          }
 
           setRowsForActiveKind((prev) =>
             prev.filter((r) => r.decision !== 'ACCEPTED')
@@ -444,7 +578,7 @@ export default function AslabBulkInsertScreen() {
             visible: true,
             type: 'success',
             title: 'Praktikan Ditambahkan ke Kelas!',
-            message: `${res.addedCount} praktikan berhasil dimasukkan ke ${targetClass.courseName} (${targetClass.classCode})${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
+            message: `${res.addedCount} praktikan berhasil dimasukkan ke ${targetClass.courseName} (${targetClass.classCode})${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}${res.skippedCount > 0 ? `. ${res.skippedCount} baris lainnya dilewati karena berbeda kelas.` : '.'}`,
           });
         }
       } else {
@@ -493,6 +627,11 @@ export default function AslabBulkInsertScreen() {
             assistantRows,
             currentUser.name
           );
+          if (res.addedCount === 0 && res.skippedCount > 0) {
+            throw new Error(
+              `${res.skippedCount} baris dilewati karena courseName/classCode di CSV tidak cocok dengan "${targetClass.courseName} (${targetClass.classCode})". Pilih "Semua Kelas" pada target kelas untuk distribusi multi-kelas.`
+            );
+          }
 
           setRowsForActiveKind((prev) =>
             prev.filter((r) => r.decision !== 'ACCEPTED')
@@ -501,7 +640,7 @@ export default function AslabBulkInsertScreen() {
             visible: true,
             type: 'success',
             title: 'Asprak Ditambahkan ke Kelas!',
-            message: `${res.addedCount} asprak berhasil dimasukkan ke ${targetClass.courseName} (${targetClass.classCode})${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
+            message: `${res.addedCount} asprak berhasil dimasukkan ke ${targetClass.courseName} (${targetClass.classCode})${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}${res.skippedCount > 0 ? `. ${res.skippedCount} baris lainnya dilewati karena berbeda kelas.` : '.'}`,
           });
         }
       }
@@ -527,11 +666,11 @@ export default function AslabBulkInsertScreen() {
           Input Data Massal & Satuan
         </AppText>
         <AppText variant="bodySm" color={Colors.textSecondary}>
-          Pilih salah satu dari 3 menu input terpisah di bawah ini, unduh template CSV, lalu tinjau tiap baris sebelum disimpan.
+          Pilih salah satu dari 4 menu input terpisah di bawah ini, unduh template CSV, atau tambah baris satuan sebelum disimpan.
         </AppText>
       </View>
 
-      {/* 3 Menu/Tab Terpisah (SRS-S4-01) */}
+      {/* 4 Menu/Tab Terpisah */}
       <View style={styles.tabsRow} accessibilityRole="tablist">
         {BULK_TABS.map((tab) => {
           const active = activeKind === tab.key;
@@ -587,6 +726,22 @@ export default function AslabBulkInsertScreen() {
             }))}
             onSelect={setSelectedCourse}
           />
+        ) : activeKind === 'CLASSES' ? (
+          <View style={styles.allClassesFilterBox}>
+            <View style={styles.filterHeaderRow}>
+              <AppText variant="caption" weight="bold" color={Colors.primaryDark}>
+                FORMAT DATA KELAS PRAKTIKUM
+              </AppText>
+              <Badge
+                label={`${classes.length} Kelas Aktif`}
+                variant="primary"
+                size="sm"
+              />
+            </View>
+            <AppText variant="caption" color={Colors.textSecondary}>
+              Kolom wajib: courseName (salah satu dari 12 mata kuliah resmi), classCode (contoh: A1, B2), dan room (contoh: Lab D). Kolom opsional: assistantCode & isOpen.
+            </AppText>
+          </View>
         ) : (
           <View style={styles.filterSection}>
             <SearchablePicker
@@ -755,14 +910,22 @@ export default function AslabBulkInsertScreen() {
             style={styles.halfBtn}
           />
           <CustomButton
-            title="Muat Contoh Staging"
-            variant="ghost"
+            title="Tempel Teks CSV"
+            variant="outline"
             size="sm"
-            icon={<Icon name="sparkles-outline" size={16} color={Colors.primary} />}
-            onPress={handleLoadSampleRows}
+            icon={<Icon name="clipboard-outline" size={16} color={Colors.primary} />}
+            onPress={() => setPasteModalVisible(true)}
             style={styles.halfBtn}
           />
         </View>
+
+        <CustomButton
+          title="Muat Contoh Staging"
+          variant="ghost"
+          size="sm"
+          icon={<Icon name="sparkles-outline" size={16} color={Colors.primary} />}
+          onPress={handleLoadSampleRows}
+        />
       </Card>
 
       {/* Staging Editor dalam ScrollView */}
@@ -786,6 +949,71 @@ export default function AslabBulkInsertScreen() {
           onSaveAccepted={handleSaveAccepted}
         />
       )}
+
+      {/* Modal Tempel Teks CSV Langsung (Alternatif jika file manager HP dibatasi) */}
+      <Modal
+        visible={pasteModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPasteModalVisible(false)}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setPasteModalVisible(false)}
+        />
+        <View
+          style={[
+            styles.pasteSheet,
+            { paddingBottom: Math.max(insets.bottom, Spacing.md) + Spacing.md },
+          ]}
+        >
+          <View style={styles.filterHeaderRow}>
+            <View style={styles.halfBtn}>
+              <AppText variant="caption" color={Colors.primary} weight="bold">
+                INPUT TEKS CSV LANGSUNG
+              </AppText>
+              <AppText variant="h2">Tempel Data CSV</AppText>
+            </View>
+            <Pressable
+              onPress={() => setPasteModalVisible(false)}
+              style={styles.closeModalBtn}
+            >
+              <Icon name="close" size={18} color={Colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          <AppText variant="caption" color={Colors.textSecondary}>
+            Tempelkan teks CSV (termasuk baris header maupun langsung baris data). Jika memuat banyak kelas, target otomatis diarahkan ke Semua Kelas.
+          </AppText>
+
+          <TextInput
+            value={pastedCsvText}
+            onChangeText={setPastedCsvText}
+            multiline
+            textAlignVertical="top"
+            placeholder="Tempel isi CSV di sini..."
+            placeholderTextColor={Colors.textLight}
+            style={styles.pasteInput}
+          />
+
+          <View style={styles.actionsGrid}>
+            <CustomButton
+              title="Batal"
+              variant="outline"
+              size="md"
+              onPress={() => setPasteModalVisible(false)}
+              style={styles.halfBtn}
+            />
+            <CustomButton
+              title="Proses ke Staging"
+              variant="primary"
+              size="md"
+              onPress={handleApplyPastedCsv}
+              style={styles.halfBtn}
+            />
+          </View>
+        </View>
+      </Modal>
 
       <FeedbackModal
         visible={feedback.visible}
@@ -814,6 +1042,7 @@ const styles = StyleSheet.create({
   },
   tabsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,
     padding: 4,
@@ -822,8 +1051,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tabBtn: {
-    flex: 1,
-    minHeight: 46,
+    flexGrow: 1,
+    minWidth: '47%',
+    minHeight: 44,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -888,5 +1118,44 @@ const styles = StyleSheet.create({
   },
   halfBtn: {
     flex: 1,
+  },
+  modalBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: Colors.midnightBorder,
+  },
+  pasteSheet: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    padding: Spacing.lg,
+    gap: Spacing.sm + 2,
+    maxHeight: '85%',
+  },
+  closeModalBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceSecondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pasteInput: {
+    minHeight: 180,
+    maxHeight: 260,
+    backgroundColor: Colors.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    padding: Spacing.sm + 2,
+    fontSize: 12,
+    color: Colors.text,
   },
 });

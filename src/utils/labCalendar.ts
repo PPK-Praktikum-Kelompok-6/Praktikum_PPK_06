@@ -1,6 +1,10 @@
 import { normalizeCourseName } from '@/constants/courses';
-import { getSessionDateParts } from '@/store/rules';
-import { PracticalClass, PracticalSession, SessionStatus } from '@/types/attendance';
+import {
+  EffectiveSessionStatus,
+  getEffectiveSessionStatus,
+  getSessionDateParts,
+} from '@/store/rules';
+import { PracticalClass, PracticalSession } from '@/types/attendance';
 import { LabLocation } from '@/types/lab';
 import { isRoomMatchingLab } from '@/utils/geo';
 
@@ -106,10 +110,11 @@ export function buildCalendarMonthCells(
   return cells;
 }
 
-const STATUS_PRIORITY: Record<SessionStatus, number> = {
+const STATUS_PRIORITY: Record<EffectiveSessionStatus, number> = {
   OPEN: 0,
   NOT_STARTED: 1,
-  CLOSED: 2,
+  MISSED: 2,
+  CLOSED: 3,
 };
 
 /**
@@ -130,7 +135,9 @@ export function groupSessionsByDate(
 
   Object.keys(map).forEach((key) => {
     map[key].sort((a, b) => {
-      const pDiff = STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status];
+      const pDiff =
+        STATUS_PRIORITY[getEffectiveSessionStatus(a)] -
+        STATUS_PRIORITY[getEffectiveSessionStatus(b)];
       if (pDiff !== 0) return pDiff;
       return (a.timeSlot || '').localeCompare(b.timeSlot || '');
     });
@@ -146,7 +153,7 @@ export function filterSessionsForAslab(
   sessions: PracticalSession[],
   courseFilter: string,
   classFilter: string,
-  statusFilter: 'ALL' | SessionStatus = 'ALL',
+  statusFilter: 'ALL' | EffectiveSessionStatus = 'ALL',
   searchQuery: string = ''
 ): PracticalSession[] {
   const normCourse =
@@ -165,7 +172,10 @@ export function filterSessionsForAslab(
     if (normClass) {
       if ((s.classCode || '').trim().toUpperCase() !== normClass) return false;
     }
-    if (statusFilter !== 'ALL' && s.status !== statusFilter) {
+    if (
+      statusFilter !== 'ALL' &&
+      getEffectiveSessionStatus(s) !== statusFilter
+    ) {
       return false;
     }
     if (q) {

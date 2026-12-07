@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { Icon } from '@/components/ui/Icon';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { isSessionMissed } from '@/store/rules';
 import { PracticalSession, UserRole } from '@/types/attendance';
 import { Coordinates, LabLocation } from '@/types/lab';
 import { formatDateIndonesian } from '@/utils/formatTime';
@@ -68,7 +69,7 @@ export function LabActivitySheet({
       });
 
     const upcoming = labSessions
-      .filter((s) => s.status === 'NOT_STARTED')
+      .filter((s) => s.status === 'NOT_STARTED' && !isSessionMissed(s))
       .sort((a, b) => {
         const dateCmp = (a.date || '').localeCompare(b.date || '');
         if (dateCmp !== 0) return dateCmp;

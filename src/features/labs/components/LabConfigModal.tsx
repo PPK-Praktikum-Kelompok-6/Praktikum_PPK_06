@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -58,6 +59,10 @@ export function LabConfigModal({
   const [fineAmount, setFineAmount] = useState(String(DEFAULT_FINE_AMOUNT));
 
   const [loadingGps, setLoadingGps] = useState(false);
+  const [gpsNotice, setGpsNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -75,30 +80,96 @@ export function LabConfigModal({
       );
       setFineAmount(String(initialLab?.fineAmount ?? DEFAULT_FINE_AMOUNT));
       setErrorMsg('');
+      setGpsNotice(null);
     }, 0);
     return () => clearTimeout(timer);
   }, [visible, initialLab]);
 
+  const withTimeout = async <T,>(promise: Promise<T>, ms: number): Promise<T> => {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('Waktu tunggu sinyal GPS habis.')),
+        ms
+      );
+      promise
+        .then((val) => {
+          clearTimeout(timer);
+          resolve(val);
+        })
+        .catch((err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
+  };
+
   const handleUseCurrentLocation = async () => {
     setLoadingGps(true);
     setErrorMsg('');
+    setGpsNotice(null);
     try {
+      if (Platform.OS !== 'web') {
+        const servicesEnabled = await Location.hasServicesEnabledAsync();
+        if (!servicesEnabled) {
+          const msg =
+            'Layanan Lokasi (GPS) perangkat belum aktif. Aktifkan GPS di pengaturan HP lalu coba lagi.';
+          setErrorMsg(msg);
+          setGpsNotice({ type: 'error', text: msg });
+          return;
+        }
+      }
+
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setErrorMsg('Izin lokasi ditolak. Aktifkan izin lokasi di perangkat Anda.');
+        const msg =
+          'Izin lokasi ditolak. Aktifkan izin lokasi aplikasi di pengaturan perangkat Anda.';
+        setErrorMsg(msg);
+        setGpsNotice({ type: 'error', text: msg });
         return;
       }
 
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
-      });
+      let loc: Location.LocationObject | null = null;
+      try {
+        loc = await withTimeout(
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.High,
+          }),
+          5000
+        );
+      } catch {
+        try {
+          loc = await withTimeout(
+            Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            }),
+            5000
+          );
+        } catch {
+          loc = await Location.getLastKnownPositionAsync();
+        }
+      }
+
+      if (!loc?.coords) {
+        const msg =
+          Platform.OS === 'web'
+            ? 'Browser gagal membaca lokasi (pastikan memakai HTTPS/localhost dan izin lokasi diizinkan), atau isi koordinat manual.'
+            : 'Gagal memperoleh sinyal GPS saat ini (coba pindah dekat jendela/luar ruangan atau aktifkan akurasi tinggi).';
+        setErrorMsg(msg);
+        setGpsNotice({ type: 'error', text: msg });
+        return;
+      }
 
       setLatitude(loc.coords.latitude.toFixed(6));
       setLongitude(loc.coords.longitude.toFixed(6));
+      setGpsNotice({
+        type: 'success',
+        text: 'Koordinat berhasil diperbarui sesuai posisi Anda saat ini.',
+      });
     } catch (err: any) {
-      setErrorMsg(
-        err?.message || 'Gagal memperoleh posisi GPS saat ini. Pastikan GPS aktif.'
-      );
+      const msg =
+        err?.message || 'Gagal memperoleh posisi GPS saat ini. Pastikan GPS aktif.';
+      setErrorMsg(msg);
+      setGpsNotice({ type: 'error', text: msg });
     } finally {
       setLoadingGps(false);
     }
@@ -307,6 +378,41 @@ export function LabConfigModal({
               </View>
             </View>
 
+            {gpsNotice ? (
+              <View
+                style={
+                  gpsNotice.type === 'success'
+                    ? styles.gpsSuccessBox
+                    : styles.errorBox
+                }
+              >
+                <Icon
+                  name={
+                    gpsNotice.type === 'success'
+                      ? 'checkmark-circle'
+                      : 'alert-circle'
+                  }
+                  size={16}
+                  color={
+                    gpsNotice.type === 'success'
+                      ? Colors.success
+                      : Colors.danger
+                  }
+                />
+                <AppText
+                  variant="caption"
+                  color={
+                    gpsNotice.type === 'success'
+                      ? Colors.success
+                      : Colors.danger
+                  }
+                  style={styles.flexText}
+                >
+                  {gpsNotice.text}
+                </AppText>
+              </View>
+            ) : null}
+
             {/* Radius Validasi Lokasi */}
             <View style={styles.formGroup}>
               <View style={styles.rowHeader}>
@@ -514,6 +620,16 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dangerBg,
     borderWidth: 1,
     borderColor: Colors.dangerBorder,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+  },
+  gpsSuccessBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    backgroundColor: Colors.successBg,
+    borderWidth: 1,
+    borderColor: Colors.successBorder,
     padding: Spacing.sm,
     borderRadius: Radius.md,
   },

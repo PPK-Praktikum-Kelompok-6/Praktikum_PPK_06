@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -40,6 +41,16 @@ let localSessionRequests: SessionChangeRequest[] = [];
 // 1. MANAJEMEN PERMINTAAN PERUBAHAN SESI (RESCHEDULE / HAPUS)
 // ==========================================
 
+function stripUndefinedFields<T extends Record<string, any>>(obj: T): Record<string, any> {
+  const clean: Record<string, any> = {};
+  Object.entries(obj).forEach(([key, val]) => {
+    if (val !== undefined) {
+      clean[key] = val;
+    }
+  });
+  return clean;
+}
+
 export async function requestSessionChange(
   data: Omit<SessionChangeRequest, 'id' | 'createdAt' | 'status'>
 ): Promise<string> {
@@ -53,14 +64,19 @@ export async function requestSessionChange(
 
   if (isFirebaseConfigured) {
     try {
-      await setDoc(doc(db, 'session_requests', newId), record);
+      const firestorePayload = stripUndefinedFields(record);
+      await setDoc(doc(db, 'session_requests', newId), firestorePayload);
       // Tandai sesi di Firestore sedang menunggu persetujuan
       await updateDoc(doc(db, 'sessions', data.sessionId), {
         pendingChangeRequest: data.type,
-      });
+      }).catch(() => {});
+      localSessionRequests.unshift(record);
       return newId;
     } catch (err) {
       console.warn('Gagal menyimpan permohonan sesi ke Firestore:', err);
+      throw err instanceof Error
+        ? err
+        : new Error('Gagal mengirim permohonan perubahan sesi ke Firestore.');
     }
   }
 
@@ -166,18 +182,25 @@ export async function reviewSessionRequest(
       if (targetRequest.type === 'DELETE') {
         await deleteSession(targetRequest.sessionId);
       } else if (targetRequest.type === 'RESCHEDULE') {
-        await updateSession(targetRequest.sessionId, {
-          timeSlot: targetRequest.newTimeSlot,
-          date: targetRequest.newDate,
-          room: targetRequest.newRoom,
+        const reschedulePatch: Record<string, any> = {
           pendingChangeRequest: undefined,
-        });
+        };
+        if (targetRequest.newTimeSlot?.trim()) {
+          reschedulePatch.timeSlot = targetRequest.newTimeSlot.trim();
+        }
+        if (targetRequest.newDate?.trim()) {
+          reschedulePatch.date = targetRequest.newDate.trim();
+        }
+        if (targetRequest.newRoom?.trim()) {
+          reschedulePatch.room = targetRequest.newRoom.trim();
+        }
+        await updateSession(targetRequest.sessionId, reschedulePatch);
       }
     } else {
       // Jika ditolak, hapus penanda pending di sesi
       try {
         await updateDoc(doc(db, 'sessions', targetRequest.sessionId), {
-          pendingChangeRequest: null,
+          pendingChangeRequest: deleteField(),
         });
       } catch {}
     }
@@ -188,6 +211,22 @@ export async function reviewSessionRequest(
   localSessionRequests = localSessionRequests.map((r) =>
     r.id === requestId ? { ...r, ...updates } : r
   );
+  if (decision === 'APPROVED') {
+    if (targetRequest.type === 'DELETE') {
+      await deleteSession(targetRequest.sessionId);
+    } else if (targetRequest.type === 'RESCHEDULE') {
+      await updateSession(targetRequest.sessionId, {
+        timeSlot: targetRequest.newTimeSlot || undefined,
+        date: targetRequest.newDate || undefined,
+        room: targetRequest.newRoom || undefined,
+        pendingChangeRequest: undefined,
+      });
+    }
+  } else {
+    await updateSession(targetRequest.sessionId, {
+      pendingChangeRequest: undefined,
+    }).catch(() => {});
+  }
 }
 
 // ==========================================

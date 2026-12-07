@@ -4,6 +4,7 @@ import {
   arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -693,8 +694,11 @@ export async function updateSession(
   }
 
   if (isFirebaseConfigured) {
-    const cleanUpdates = sanitizeForFirestore(effectiveUpdates);
+    const cleanUpdates: Record<string, any> = sanitizeForFirestore(effectiveUpdates);
     delete cleanUpdates.id;
+    if ('pendingChangeRequest' in updates && updates.pendingChangeRequest === undefined) {
+      cleanUpdates.pendingChangeRequest = deleteField();
+    }
     await updateDoc(doc(db, 'sessions', sessionId), cleanUpdates);
   }
 
@@ -746,8 +750,6 @@ export async function deleteSession(sessionId: string): Promise<void> {
 
   if (isFirebaseConfigured) {
     await deleteDoc(doc(db, 'sessions', sessionId));
-    notifySessionListeners();
-    return;
   }
 
   localSessionsStore = localSessionsStore.filter((s) => s.id !== sessionId);
@@ -934,6 +936,18 @@ export async function getStudentsByClass(
 
 export function getLocalClassesStore(): PracticalClass[] {
   return localClassesStore.map(normalizePracticalClass);
+}
+
+/**
+ * Memperbarui atau menyisipkan satu kelas di store lokal agar sinkron ke subscriber.
+ */
+export function upsertLocalClassStore(cls: PracticalClass): void {
+  const normalized = normalizePracticalClass(cls);
+  const exists = localClassesStore.some((c) => c.id === normalized.id);
+  localClassesStore = exists
+    ? localClassesStore.map((c) => (c.id === normalized.id ? normalized : c))
+    : [normalized, ...localClassesStore];
+  notifySessionListeners();
 }
 
 /**

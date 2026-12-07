@@ -46,7 +46,7 @@ import {
 } from '@/services/permits';
 import { PracticalClass, subscribeSessionDoc } from '@/services/sessions';
 import { useAttendance, useCurrentUser, useSessions } from '@/store/hooks';
-import { canOpen, isSessionExpired } from '@/store/rules';
+import { canOpen, isSessionExpired, isSessionMissed } from '@/store/rules';
 import { AttendanceRecord, PracticalSession } from '@/types/attendance';
 import { FineRecord } from '@/types/fine';
 import { LabLocation } from '@/types/lab';
@@ -59,6 +59,29 @@ import {
   formatRupiah,
   isPresentAttendanceRecord,
 } from '@/utils/lateness';
+
+function getOffsetYmd(offsetDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function isValidYmd(value: string): boolean {
+  const match = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(year, month - 1, day);
+  return (
+    dt.getFullYear() === year &&
+    dt.getMonth() === month - 1 &&
+    dt.getDate() === day
+  );
+}
 
 export default function AssistantSessionDetailRoute() {
   const { currentUser } = useCurrentUser();
@@ -81,6 +104,7 @@ export default function AssistantSessionDetailRoute() {
   const [changeModalVisible, setChangeModalVisible] = useState(false);
   const [changeType, setChangeType] = useState<'DELETE' | 'RESCHEDULE'>('RESCHEDULE');
   const [changeReason, setChangeReason] = useState('');
+  const [newDate, setNewDate] = useState('');
   const [newTimeSlot, setNewTimeSlot] = useState('13.00 - 15.00 WIB');
   const [newRoom, setNewRoom] = useState('');
   const [submittingChange, setSubmittingChange] = useState(false);
@@ -253,6 +277,7 @@ export default function AssistantSessionDetailRoute() {
   const handleOpenChangeModal = (type: 'DELETE' | 'RESCHEDULE') => {
     setChangeType(type);
     setChangeReason('');
+    setNewDate(session?.date || getOffsetYmd(0));
     setNewTimeSlot(session?.timeSlot || '13.00 - 15.00 WIB');
     setNewRoom(session?.room || '');
     setChangeModalVisible(true);
@@ -260,10 +285,26 @@ export default function AssistantSessionDetailRoute() {
 
   const handleSubmitChangeRequest = async () => {
     if (!session) return;
+    if (changeType === 'RESCHEDULE') {
+      if (!isValidYmd(newDate)) {
+        setFeedbackType('warning');
+        setFeedbackTitle('Format Tanggal Tidak Valid');
+        setFeedbackMessage('Masukkan tanggal baru dengan format YYYY-MM-DD (contoh: 2026-12-10).');
+        setFeedbackVisible(true);
+        return;
+      }
+      if (!newTimeSlot.trim()) {
+        setFeedbackType('warning');
+        setFeedbackTitle('Jam Baru Wajib Diisi');
+        setFeedbackMessage('Mohon isi rentang jam praktikum baru sebelum mengajukan reschedule.');
+        setFeedbackVisible(true);
+        return;
+      }
+    }
     if (changeReason.trim().length < 5) {
       setFeedbackType('warning');
       setFeedbackTitle('Alasan Wajib Diisi');
-      setFeedbackMessage('Mohon sertakan alasan pengajuan perubahan sesi minimal 5 karakter untuk ditinjau admin.');
+      setFeedbackMessage('Mohon sertakan alasan pengajuan perubahan sesi minimal 5 karakter untuk ditinjau Aslab.');
       setFeedbackVisible(true);
       return;
     }
@@ -278,8 +319,12 @@ export default function AssistantSessionDetailRoute() {
         requestedBy: currentUser.id,
         requestedByName: currentUser.name,
         reason: changeReason.trim(),
+        newDate: changeType === 'RESCHEDULE' ? newDate.trim() : undefined,
         newTimeSlot: changeType === 'RESCHEDULE' ? newTimeSlot.trim() : undefined,
-        newRoom: changeType === 'RESCHEDULE' ? newRoom.trim() : undefined,
+        newRoom:
+          changeType === 'RESCHEDULE' && newRoom.trim()
+            ? newRoom.trim()
+            : undefined,
       });
 
       setChangeModalVisible(false);
@@ -360,7 +405,11 @@ export default function AssistantSessionDetailRoute() {
           <AppText variant="caption" color={Colors.textWhiteMuted} weight="bold">
             KELAS {session.classCode}
           </AppText>
-          <StatusBadge status={session.status} size="sm" />
+          <StatusBadge
+            status={session.status}
+            sessionDate={session.date}
+            size="sm"
+          />
         </View>
 
         <AppText variant="h1" color={Colors.textWhite} style={styles.courseTitle}>
@@ -435,7 +484,9 @@ export default function AssistantSessionDetailRoute() {
           <AppText variant="title">Kontrol Sesi Asisten</AppText>
           <AppText variant="bodySm" color={Colors.textMuted}>
             {session.status === 'NOT_STARTED' &&
-              'Buka sesi praktikum agar praktikan dapat melakukan presensi.'}
+              (isSessionMissed(session)
+                ? 'Tanggal jadwal sesi ini sudah terlewat tanpa dibuka oleh asisten.'
+                : 'Buka sesi praktikum agar praktikan dapat melakukan presensi.')}
             {session.status === 'OPEN' &&
               'Sesi sedang berlangsung. Tutup sesi jika kegiatan praktikum telah usai.'}
             {session.status === 'CLOSED' &&
@@ -444,15 +495,25 @@ export default function AssistantSessionDetailRoute() {
         </View>
 
         <View style={styles.actionButtonContainer}>
-          {session.status === 'NOT_STARTED' && (
-            <CustomButton
-              title="Buka Sesi Praktikum"
-              onPress={() => handleOpenControl('OPEN')}
-              variant="primary"
-              size="md"
-              icon={<Icon name="play-circle" size={20} color={Colors.textWhite} />}
-            />
-          )}
+          {session.status === 'NOT_STARTED' &&
+            (isSessionMissed(session) ? (
+              <CustomButton
+                title="Sesi Terlewat (Tidak Dibuka)"
+                onPress={() => {}}
+                variant="secondary"
+                size="md"
+                disabled
+                icon={<Icon name="alert-circle-outline" size={20} color={Colors.danger} />}
+              />
+            ) : (
+              <CustomButton
+                title="Buka Sesi Praktikum"
+                onPress={() => handleOpenControl('OPEN')}
+                variant="primary"
+                size="md"
+                icon={<Icon name="play-circle" size={20} color={Colors.textWhite} />}
+              />
+            ))}
 
           {session.status === 'OPEN' && (
             <CustomButton
@@ -823,6 +884,50 @@ export default function AssistantSessionDetailRoute() {
                 {changeType === 'RESCHEDULE' ? (
                   <>
                     <View style={styles.fieldGroup}>
+                      <AppText variant="label">Tanggal Baru (YYYY-MM-DD):</AppText>
+                      <View style={styles.datePresetRow}>
+                        {[
+                          { label: 'Hari Ini', value: getOffsetYmd(0) },
+                          { label: 'Besok', value: getOffsetYmd(1) },
+                          { label: '+3 Hari', value: getOffsetYmd(3) },
+                          { label: '+7 Hari', value: getOffsetYmd(7) },
+                        ].map((preset) => {
+                          const active = newDate.trim() === preset.value;
+                          return (
+                            <Pressable
+                              key={preset.label}
+                              onPress={() => setNewDate(preset.value)}
+                              style={[
+                                styles.datePresetChip,
+                                active && styles.datePresetChipActive,
+                              ]}
+                            >
+                              <AppText
+                                variant="caption"
+                                weight="semibold"
+                                color={active ? Colors.textWhite : Colors.textSecondary}
+                              >
+                                {preset.label}
+                              </AppText>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      <TextInput
+                        value={newDate}
+                        onChangeText={setNewDate}
+                        placeholder="Contoh: 2026-12-10"
+                        placeholderTextColor={Colors.textLight}
+                        style={styles.modalInput}
+                      />
+                      {isValidYmd(newDate) ? (
+                        <AppText variant="caption" color={Colors.primaryDark}>
+                          Pratinjau: {formatDateIndonesian(newDate)}
+                        </AppText>
+                      ) : null}
+                    </View>
+
+                    <View style={styles.fieldGroup}>
                       <AppText variant="label">Jadwal Jam Baru:</AppText>
                       <TextInput
                         value={newTimeSlot}
@@ -1146,5 +1251,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.xs,
+  },
+  datePresetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    marginBottom: Spacing.xs,
+  },
+  datePresetChip: {
+    paddingVertical: Spacing.xxs + 2,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  datePresetChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primaryDark,
   },
 });

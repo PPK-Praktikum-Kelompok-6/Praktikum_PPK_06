@@ -3,10 +3,14 @@ import { StyleProp, ViewStyle } from 'react-native';
 
 import { Badge, BadgeSize, BadgeVariant } from '@/components/ui/Badge';
 import { StatusLabel } from '@/constants/theme';
-import { SessionStatus } from '@/types/attendance';
+import {
+  EffectiveSessionStatus,
+  getEffectiveSessionStatus,
+} from '@/store/rules';
 
 export interface StatusBadgeProps {
-  status: SessionStatus;
+  status: EffectiveSessionStatus;
+  sessionDate?: string;
   attended?: boolean;
   size?: BadgeSize;
   style?: StyleProp<ViewStyle>;
@@ -14,6 +18,7 @@ export interface StatusBadgeProps {
 
 export function StatusBadge({
   status,
+  sessionDate,
   attended = false,
   size = 'md',
   style,
@@ -30,14 +35,26 @@ export function StatusBadge({
     );
   }
 
+  const effectiveStatus: EffectiveSessionStatus =
+    status === 'MISSED'
+      ? 'MISSED'
+      : sessionDate
+      ? getEffectiveSessionStatus({ status, date: sessionDate })
+      : status;
+
   let label: string = StatusLabel.waiting;
   let variant: BadgeVariant = 'waiting';
   let showDot = true;
 
-  switch (status) {
+  switch (effectiveStatus) {
     case 'OPEN':
       label = StatusLabel.open;
       variant = 'open';
+      showDot = true;
+      break;
+    case 'MISSED':
+      label = StatusLabel.missed;
+      variant = 'danger';
       showDot = true;
       break;
     case 'CLOSED':

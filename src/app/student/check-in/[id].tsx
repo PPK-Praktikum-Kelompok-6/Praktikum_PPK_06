@@ -609,7 +609,11 @@ export default function StudentCheckInRoute() {
                   {session.courseName}
                 </AppText>
               </View>
-              <StatusBadge status={session.status} attended={alreadyAttended} />
+              <StatusBadge
+                status={session.status}
+                sessionDate={session.date}
+                attended={alreadyAttended}
+              />
             </View>
 
             <View style={styles.divider} />

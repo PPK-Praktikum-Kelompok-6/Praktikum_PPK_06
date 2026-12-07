@@ -7,9 +7,10 @@ import { Badge, BadgeVariant } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { BoxIcon, GestureIcon, Icon, IconName } from '@/components/ui/Icon';
 import { Colors, Radius, Spacing, StatusLabel } from '@/constants/theme';
-import { PracticalSession, SessionStatus } from '@/types/attendance';
+import { EffectiveSessionStatus, getEffectiveSessionStatus } from '@/store/rules';
+import { PracticalSession } from '@/types/attendance';
 
-export type SessionCardStatus = SessionStatus;
+export type SessionCardStatus = EffectiveSessionStatus;
 
 export type SessionCardData = Pick<
   PracticalSession,
@@ -48,7 +49,8 @@ function parseDayAndNumber(dateStr: string): { dayLabel: string; dateNum: string
 function resolveBadge(
   status: SessionCardStatus,
   attended?: boolean,
-  permitStatus?: 'PENDING' | 'APPROVED' | 'REJECTED'
+  permitStatus?: 'PENDING' | 'APPROVED' | 'REJECTED',
+  sessionDate?: string
 ): { label: string; variant: BadgeVariant; dotColor: string; showDot: boolean } {
   if (attended) {
     return {
@@ -74,12 +76,26 @@ function resolveBadge(
       showDot: true,
     };
   }
-  switch (status) {
+  const effectiveStatus: EffectiveSessionStatus =
+    status === 'MISSED'
+      ? 'MISSED'
+      : sessionDate
+      ? getEffectiveSessionStatus({ status, date: sessionDate })
+      : status;
+
+  switch (effectiveStatus) {
     case 'OPEN':
       return {
         label: StatusLabel.open,
         variant: 'open',
         dotColor: Colors.success,
+        showDot: true,
+      };
+    case 'MISSED':
+      return {
+        label: StatusLabel.missed,
+        variant: 'danger',
+        dotColor: Colors.danger,
         showDot: true,
       };
     case 'NOT_STARTED':
@@ -108,7 +124,7 @@ export function SessionCard({
   actionIcon = 'play',
   onPress,
 }: SessionCardProps) {
-  const badge = resolveBadge(session.status, attended, permitStatus);
+  const badge = resolveBadge(session.status, attended, permitStatus, session.date);
   const resolvedActionLabel =
     actionLabel ??
     (attended

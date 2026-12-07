@@ -122,4 +122,40 @@ assertEqual(
 );
 console.log('[TEST 6] Multi-class CSV template & optional class columns PASS');
 
+// 7. Template & validasi untuk CLASSES bulk insert
+assertEqual(
+  getBulkTemplateFilename('CLASSES'),
+  'template_bulk_kelas.csv',
+  'filename CLASSES'
+);
+assertEqual(
+  getBulkHeaders('CLASSES').join(','),
+  'courseName,classCode,room',
+  'headers CLASSES'
+);
+const classesCsv = generateBulkCsvTemplate('CLASSES', true);
+const parsedClasses = parseBulkCsv('CLASSES', classesCsv);
+assertEqual(parsedClasses.length, 2, 'parsedClasses.length');
+assertEqual(parsedClasses[0].data.courseName, 'Basis Data', 'class courseName');
+assertEqual(parsedClasses[0].data.classCode, 'A2', 'class code');
+assertEqual(parsedClasses[0].missingFields.length, 0, 'class row valid');
+
+const invalidClassMissing = validateStagingRowData('CLASSES', {
+  courseName: 'Mata Kuliah Fiktif',
+  classCode: 'Z9',
+  room: 'Lab D',
+  isOpen: 'invalid-flag',
+});
+assertEqual(
+  invalidClassMissing.includes('courseName'),
+  true,
+  'reject non-official courseName'
+);
+assertEqual(
+  invalidClassMissing.includes('isOpen'),
+  true,
+  'reject invalid isOpen flag'
+);
+console.log('[TEST 7] CLASSES CSV template, parsing, & validation PASS');
+
 console.log('\n=== ALL SPRINT 4 ASLAB BULK & STAGING TESTS PASSED ===');

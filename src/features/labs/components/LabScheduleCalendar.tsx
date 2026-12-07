@@ -5,7 +5,8 @@ import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { CustomButton } from '@/components/ui/CustomButton';
 import { BoxIcon, Icon } from '@/components/ui/Icon';
-import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
+import { Colors, Radius, Shadows, Spacing, StatusLabel } from '@/constants/theme';
+import { getEffectiveSessionStatus } from '@/store/rules';
 import { PracticalSession } from '@/types/attendance';
 import { formatDateIndonesian } from '@/utils/formatTime';
 import {
@@ -71,7 +72,7 @@ export function LabScheduleCalendar({
 
   const openOnPreview = displayedSessions.filter((s) => s.status === 'OPEN').length;
   const upcomingOnPreview = displayedSessions.filter(
-    (s) => s.status === 'NOT_STARTED'
+    (s) => getEffectiveSessionStatus(s) === 'NOT_STARTED'
   ).length;
   const closedOnPreview = displayedSessions.filter(
     (s) => s.status === 'CLOSED'
@@ -193,7 +194,9 @@ export function LabScheduleCalendar({
               {cells.map((cell) => {
                 const daySessions = sessionsByDate[cell.dateKey] ?? [];
                 const hasOpen = daySessions.some((s) => s.status === 'OPEN');
-                const hasUpcoming = daySessions.some((s) => s.status === 'NOT_STARTED');
+                const hasUpcoming = daySessions.some(
+                  (s) => getEffectiveSessionStatus(s) === 'NOT_STARTED'
+                );
                 const hasClosed = daySessions.some((s) => s.status === 'CLOSED');
 
                 const isSelected = selectedDateKey === cell.dateKey;
@@ -348,16 +351,21 @@ export function LabScheduleCalendar({
               ) : (
                 <View style={styles.scheduleItemsStack}>
                   {displayedSessions.map((session) => {
+                    const effectiveStatus = getEffectiveSessionStatus(session);
                     const badgeVariant =
-                      session.status === 'OPEN'
+                      effectiveStatus === 'OPEN'
                         ? 'open'
-                        : session.status === 'NOT_STARTED'
+                        : effectiveStatus === 'MISSED'
+                        ? 'danger'
+                        : effectiveStatus === 'NOT_STARTED'
                         ? 'waiting'
                         : 'closed';
                     const badgeLabel =
-                      session.status === 'OPEN'
+                      effectiveStatus === 'OPEN'
                         ? 'Berlangsung'
-                        : session.status === 'NOT_STARTED'
+                        : effectiveStatus === 'MISSED'
+                        ? StatusLabel.missed
+                        : effectiveStatus === 'NOT_STARTED'
                         ? 'Terjadwal'
                         : 'Ditutup';
 
