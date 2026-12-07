@@ -2,7 +2,14 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -13,26 +20,20 @@ import { FeedbackModal, FeedbackType } from '@/components/ui/FeedbackModal';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { SearchablePicker } from '@/components/ui/SearchablePicker';
-import {
-  AcademicSemesterNumber,
-  getBranchesForClassLetter,
-  getClassLettersForSemester,
-  getCoursesForSemester,
-  OFFICIAL_COURSES,
-} from '@/constants/courses';
+import { OFFICIAL_COURSES } from '@/constants/courses';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { BulkInsertStagingList } from '@/features/labs/components/BulkInsertStagingList';
+import { subscribeAllClasses } from '@/services/admin';
 import {
   bulkInsertLabsForCourse,
-  DistributionBranchTarget,
-  insertAslabsBatch,
-  insertAssistantsToLab,
-  insertStudentsToLab,
-  subscribeLabs,
+  filterClassesForBulkTarget,
+  insertAssistantsToClass,
+  insertAssistantsToClasses,
+  insertStudentsToClass,
+  insertStudentsToClasses,
 } from '@/services/labs';
-import { useAcademicPeriod } from '@/store/academicPeriod';
 import { useCurrentUser } from '@/store/hooks';
-import { LabLocation } from '@/types/lab';
+import { PracticalClass } from '@/types/attendance';
 import {
   BulkInsertKind,
   BulkRowDecision,
@@ -44,7 +45,7 @@ import {
   validateStagingRowData,
 } from '@/utils/bulkTemplate';
 
-type DistributionMode = 'CSV_BRANCH' | 'AUTO_PERIOD' | 'SINGLE_BRANCH';
+const ALL_CLASSES_TARGET = 'ALL_CLASSES';
 
 const BULK_TABS: { key: BulkInsertKind; title: string; subtitle: string }[] = [
   {
@@ -56,43 +57,31 @@ const BULK_TABS: { key: BulkInsertKind; title: string; subtitle: string }[] = [
     key: 'STUDENTS',
     title: '2. Praktikan',
     subtitle:
-      'Masukkan praktikan dan sebarkan per cabang kelas (sesuai CSV, bagi rata, atau 1 cabang target).',
+      'Tambahkan satu atau banyak praktikan ke kelas target tertentu atau ke Semua Kelas dengan filter.',
   },
   {
     key: 'ASSISTANTS',
     title: '3. Asprak',
     subtitle:
-      'Masukkan asprak penanggung jawab per cabang kelas & mata kuliah.',
-  },
-  {
-    key: 'ASLABS',
-    title: '4. Aslab',
-    subtitle:
-      'Tambahkan asisten laboratorium (Aslab) pengelola ruang lab dan cakupan periode.',
+      'Tambahkan satu atau banyak asprak ke kelas target tertentu atau ke Semua Kelas dengan filter.',
   },
 ];
 
 export default function AslabBulkInsertScreen() {
   const { currentUser } = useCurrentUser();
-  const { effectivePeriod, semesters: periodSemesters } = useAcademicPeriod();
   const [activeKind, setActiveKind] = useState<BulkInsertKind>('LABS');
-  const [labs, setLabs] = useState<LabLocation[]>([]);
+  const [classes, setClasses] = useState<PracticalClass[]>([]);
 
   // Target per opsi terpisah
   const [selectedCourse, setSelectedCourse] = useState<string>(OFFICIAL_COURSES[5]);
-  const [selectedLabIdForAslabs, setSelectedLabIdForAslabs] = useState<string>('');
+  const [selectedClassIdForStudents, setSelectedClassIdForStudents] = useState<string>('');
+  const [selectedClassIdForAssistants, setSelectedClassIdForAssistants] = useState<string>('');
 
-  // Mode persebaran per cabang kelas (Praktikan & Asprak)
-  const [distributionMode, setDistributionMode] = useState<DistributionMode>('CSV_BRANCH');
-  const [targetSemesterFilter, setTargetSemesterFilter] = useState<
-    'ALL' | AcademicSemesterNumber
-  >('ALL');
-  const [singleTargetSemester, setSingleTargetSemester] =
-    useState<AcademicSemesterNumber>(periodSemesters[0] ?? 1);
-  const [singleTargetCourse, setSingleTargetCourse] = useState<string>(
-    getCoursesForSemester(periodSemesters[0] ?? 1)[0] ?? OFFICIAL_COURSES[0]
-  );
-  const [singleTargetBranch, setSingleTargetBranch] = useState<string>('A1');
+  // Filterisasi target saat mode "Semua Kelas" aktif
+  const [allClassesCourseFilter, setAllClassesCourseFilter] = useState<string>('ALL');
+  const [allClassesOnlyOpen, setAllClassesOnlyOpen] = useState<boolean>(false);
+  const [allClassesSearchQuery, setAllClassesSearchQuery] = useState<string>('');
+  const [requireRowClassMatch, setRequireRowClassMatch] = useState<boolean>(false);
 
   // Staging list terpisah per opsi
   const [stagingByKind, setStagingByKind] = useState<
@@ -101,7 +90,6 @@ export default function AslabBulkInsertScreen() {
     LABS: [],
     STUDENTS: [],
     ASSISTANTS: [],
-    ASLABS: [],
   });
 
   const [downloading, setDownloading] = useState(false);
@@ -121,69 +109,52 @@ export default function AslabBulkInsertScreen() {
   });
 
   useEffect(() => {
-    const unsub = subscribeLabs((list) => {
-      setLabs(list);
+    const unsub = subscribeAllClasses((list) => {
+      setClasses(list);
       if (list.length > 0) {
-        setSelectedLabIdForAslabs((prev) =>
-          prev && list.some((l) => l.id === prev) ? prev : list[0].id
+        setSelectedClassIdForStudents((prev) =>
+          prev && (prev === ALL_CLASSES_TARGET || list.some((c) => c.id === prev))
+            ? prev
+            : list[0].id
+        );
+        setSelectedClassIdForAssistants((prev) =>
+          prev && (prev === ALL_CLASSES_TARGET || list.some((c) => c.id === prev))
+            ? prev
+            : list[0].id
         );
       }
     });
     return () => unsub();
   }, []);
 
-  const effectiveSemesterFilter: 'ALL' | AcademicSemesterNumber =
-    targetSemesterFilter === 'ALL' || periodSemesters.includes(targetSemesterFilter)
-      ? targetSemesterFilter
-      : 'ALL';
+  const currentClassTargetId =
+    activeKind === 'STUDENTS'
+      ? selectedClassIdForStudents
+      : selectedClassIdForAssistants;
+  const isAllClassesTarget =
+    (activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS') &&
+    currentClassTargetId === ALL_CLASSES_TARGET;
 
-  const effectiveSingleSemester: AcademicSemesterNumber = periodSemesters.includes(
-    singleTargetSemester
-  )
-    ? singleTargetSemester
-    : periodSemesters[0];
+  const availableCourseFilters = useMemo(() => {
+    const uniqueCourses = Array.from(
+      new Set(
+        classes
+          .map((c) => c.courseName)
+          .filter((course): course is string => Boolean(course))
+      )
+    ).sort((a, b) => a.localeCompare(b));
+    return uniqueCourses;
+  }, [classes]);
 
-  const singleSemesterCourses = useMemo(
-    () => getCoursesForSemester(effectiveSingleSemester),
-    [effectiveSingleSemester]
-  );
-  const effectiveSingleCourse = singleSemesterCourses.includes(singleTargetCourse)
-    ? singleTargetCourse
-    : singleSemesterCourses[0];
-
-  const singleSemesterBranches = useMemo(
+  const filteredTargetClasses = useMemo(
     () =>
-      getClassLettersForSemester(effectiveSingleSemester).flatMap((letter) =>
-        getBranchesForClassLetter(letter)
-      ),
-    [effectiveSingleSemester]
+      filterClassesForBulkTarget(classes, {
+        courseFilter: allClassesCourseFilter,
+        onlyOpen: allClassesOnlyOpen,
+        searchQuery: allClassesSearchQuery,
+      }),
+    [classes, allClassesCourseFilter, allClassesOnlyOpen, allClassesSearchQuery]
   );
-  const effectiveSingleBranch = singleSemesterBranches.includes(singleTargetBranch)
-    ? singleTargetBranch
-    : singleSemesterBranches[0];
-
-  const autoDistributeTargets = useMemo<DistributionBranchTarget[]>(() => {
-    const semestersToUse =
-      effectiveSemesterFilter === 'ALL' ? periodSemesters : [effectiveSemesterFilter];
-    const list: DistributionBranchTarget[] = [];
-    for (const sem of semestersToUse) {
-      const courses = getCoursesForSemester(sem);
-      const letters = getClassLettersForSemester(sem);
-      for (const courseName of courses) {
-        for (const letter of letters) {
-          const branches = getBranchesForClassLetter(letter);
-          for (const classCode of branches) {
-            list.push({
-              semester: sem,
-              courseName,
-              classCode,
-            });
-          }
-        }
-      }
-    }
-    return list;
-  }, [effectiveSemesterFilter, periodSemesters]);
 
   const activeRows = stagingByKind[activeKind];
   const activeTabMeta = BULK_TABS.find((t) => t.key === activeKind)!;
@@ -205,8 +176,7 @@ export default function AslabBulkInsertScreen() {
   const handleDownloadTemplate = async () => {
     setDownloading(true);
     try {
-      const includeDistributionCols = activeKind !== 'LABS';
-      const csv = generateBulkCsvTemplate(activeKind, includeDistributionCols);
+      const csv = generateBulkCsvTemplate(activeKind, isAllClassesTarget);
       const filename = getBulkTemplateFilename(activeKind);
 
       if (Platform.OS === 'web') {
@@ -312,32 +282,23 @@ export default function AslabBulkInsertScreen() {
   };
 
   const handleLoadSampleRows = () => {
-    const sampleCsv = generateBulkCsvTemplate(activeKind, activeKind !== 'LABS');
+    const sampleCsv = generateBulkCsvTemplate(activeKind, isAllClassesTarget);
     const parsed = parseBulkCsv(activeKind, sampleCsv);
     setRowsForActiveKind(() => parsed);
   };
 
   const handleAddSingleRow = () => {
-    let prefill: Partial<Record<string, string>> | undefined;
-    if (activeKind === 'LABS') {
-      prefill = {
-        building: 'Gedung E',
-        latitude: '-7.048043',
-        longitude: '110.440956',
-        radiusMeters: '50',
-        gracePeriodMinutes: '15',
-        fineAmount: '10000',
-      };
-    } else if (
-      (activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS') &&
-      distributionMode === 'SINGLE_BRANCH'
-    ) {
-      prefill = {
-        semester: String(effectiveSingleSemester),
-        courseName: effectiveSingleCourse,
-        classCode: effectiveSingleBranch,
-      };
-    }
+    const prefill =
+      activeKind === 'LABS'
+        ? {
+            building: 'Gedung E',
+            latitude: '-7.048043',
+            longitude: '110.440956',
+            radiusMeters: '50',
+            gracePeriodMinutes: '15',
+            fineAmount: '10000',
+          }
+        : undefined;
     const blankRow = createEmptyStagingRow(activeKind, prefill);
     setRowsForActiveKind((prev) => [blankRow, ...prev]);
   };
@@ -430,121 +391,119 @@ export default function AslabBulkInsertScreen() {
           message: `${res.insertedCount} laboratorium untuk mata kuliah ${selectedCourse} telah disimpan ke Cloud Firestore.`,
         });
       } else if (activeKind === 'STUDENTS') {
-        const missingBranchRows = acceptedRows.filter(
-          (r) => !r.data.courseName?.trim() || !r.data.classCode?.trim()
-        );
-        if (distributionMode === 'CSV_BRANCH' && missingBranchRows.length > 0) {
-          throw new Error(
-            'Mode "Sesuai Kolom CSV" mewajibkan kolom Mata Kuliah (courseName) & Cabang Kelas (classCode) terisi, atau ganti ke mode "Sebar Merata" / "1 Cabang Kelas Target".'
-          );
-        }
-        const defaultSemester =
-          distributionMode === 'SINGLE_BRANCH'
-            ? effectiveSingleSemester
-            : effectiveSemesterFilter === 'ALL'
-              ? periodSemesters[0]
-              : effectiveSemesterFilter;
-        const res = await insertStudentsToLab(
-          '',
-          acceptedRows.map((r) => ({
-            studentName: r.data.studentName,
-            studentNim: r.data.studentNim,
-            email: r.data.email,
-            semester: r.data.semester,
-            courseName: r.data.courseName,
-            classCode: r.data.classCode,
-          })),
-          currentUser.name,
-          {
-            autoDistributeTargets:
-              distributionMode === 'AUTO_PERIOD' ? autoDistributeTargets : undefined,
-            forceAutoDistribute: distributionMode === 'AUTO_PERIOD',
-            defaultSemester,
-            fallbackCourseName:
-              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleCourse : undefined,
-            fallbackClassCode:
-              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleBranch : undefined,
-          }
-        );
+        const studentRows = acceptedRows.map((r) => ({
+          studentName: r.data.studentName,
+          studentNim: r.data.studentNim,
+          email: r.data.email,
+          courseName: r.data.courseName,
+          classCode: r.data.classCode,
+        }));
 
-        setRowsForActiveKind((prev) =>
-          prev.filter((r) => r.decision !== 'ACCEPTED')
-        );
-        setFeedback({
-          visible: true,
-          type: 'success',
-          title: 'Praktikan & Persebaran Tersimpan!',
-          message: `${res.addedCount} praktikan berhasil didistribusikan ke ${res.updatedClassesCount} cabang kelas${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
-        });
-      } else if (activeKind === 'ASSISTANTS') {
-        const missingBranchRows = acceptedRows.filter(
-          (r) => !r.data.courseName?.trim() || !r.data.classCode?.trim()
-        );
-        if (distributionMode === 'CSV_BRANCH' && missingBranchRows.length > 0) {
-          throw new Error(
-            'Mode "Sesuai Kolom CSV" mewajibkan kolom Mata Kuliah (courseName) & Cabang Kelas (classCode) terisi, atau ganti ke mode "Sebar Merata" / "1 Cabang Kelas Target".'
-          );
-        }
-        const defaultSemester =
-          distributionMode === 'SINGLE_BRANCH'
-            ? effectiveSingleSemester
-            : effectiveSemesterFilter === 'ALL'
-              ? periodSemesters[0]
-              : effectiveSemesterFilter;
-        const res = await insertAssistantsToLab(
-          '',
-          acceptedRows.map((r) => ({
-            assistantName: r.data.assistantName,
-            assistantCode: r.data.assistantCode,
-            email: r.data.email,
-            semester: r.data.semester,
-            courseName: r.data.courseName,
-            classCode: r.data.classCode,
-          })),
-          currentUser.name,
-          {
-            autoDistributeTargets:
-              distributionMode === 'AUTO_PERIOD' ? autoDistributeTargets : undefined,
-            forceAutoDistribute: distributionMode === 'AUTO_PERIOD',
-            defaultSemester,
-            fallbackCourseName:
-              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleCourse : undefined,
-            fallbackClassCode:
-              distributionMode === 'SINGLE_BRANCH' ? effectiveSingleBranch : undefined,
+        if (selectedClassIdForStudents === ALL_CLASSES_TARGET) {
+          if (filteredTargetClasses.length === 0) {
+            throw new Error(
+              'Tidak ada kelas yang lolos filter. Sesuaikan filter kelas terlebih dahulu.'
+            );
           }
-        );
+          const res = await insertStudentsToClasses(
+            filteredTargetClasses,
+            studentRows,
+            currentUser.name,
+            { requireRowClassMatch }
+          );
+          if (res.addedCount === 0 && res.skippedCount > 0) {
+            throw new Error(
+              `${res.skippedCount} baris dilewati karena courseName/classCode tidak cocok dengan kelas hasil filter.`
+            );
+          }
 
-        setRowsForActiveKind((prev) =>
-          prev.filter((r) => r.decision !== 'ACCEPTED')
-        );
-        setFeedback({
-          visible: true,
-          type: 'success',
-          title: 'Asprak & Persebaran Tersimpan!',
-          message: `${res.addedCount} asprak berhasil didistribusikan ke ${res.updatedClassesCount} cabang kelas${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
-        });
+          setRowsForActiveKind((prev) =>
+            prev.filter((r) => r.decision !== 'ACCEPTED')
+          );
+          setFeedback({
+            visible: true,
+            type: 'success',
+            title: 'Praktikan Didistribusikan ke Semua Kelas!',
+            message: `${res.addedCount} praktikan berhasil masuk ke ${res.updatedClassesCount} kelas${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}${res.skippedCount > 0 ? `. ${res.skippedCount} baris dilewati karena tidak cocok filter.` : '.'}`,
+          });
+        } else {
+          const targetClass = classes.find((c) => c.id === selectedClassIdForStudents);
+          if (!targetClass) {
+            throw new Error('Pilih kelas tujuan terlebih dahulu.');
+          }
+          const res = await insertStudentsToClass(
+            targetClass,
+            studentRows,
+            currentUser.name
+          );
+
+          setRowsForActiveKind((prev) =>
+            prev.filter((r) => r.decision !== 'ACCEPTED')
+          );
+          setFeedback({
+            visible: true,
+            type: 'success',
+            title: 'Praktikan Ditambahkan ke Kelas!',
+            message: `${res.addedCount} praktikan berhasil dimasukkan ke ${targetClass.courseName} (${targetClass.classCode})${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
+          });
+        }
       } else {
-        const res = await insertAslabsBatch(
-          selectedLabIdForAslabs || labs[0]?.id || '',
-          acceptedRows.map((r) => ({
-            aslabName: r.data.aslabName,
-            aslabCode: r.data.aslabCode,
-            email: r.data.email,
-            managedLab: r.data.managedLab,
-            periodScope: r.data.periodScope,
-          })),
-          currentUser.name
-        );
+        const assistantRows = acceptedRows.map((r) => ({
+          assistantName: r.data.assistantName,
+          assistantCode: r.data.assistantCode,
+          email: r.data.email,
+          courseName: r.data.courseName,
+          classCode: r.data.classCode,
+        }));
 
-        setRowsForActiveKind((prev) =>
-          prev.filter((r) => r.decision !== 'ACCEPTED')
-        );
-        setFeedback({
-          visible: true,
-          type: 'success',
-          title: 'Aslab Berhasil Disimpan!',
-          message: `${res.addedCount} aslab berhasil disimpan ke database${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
-        });
+        if (selectedClassIdForAssistants === ALL_CLASSES_TARGET) {
+          if (filteredTargetClasses.length === 0) {
+            throw new Error(
+              'Tidak ada kelas yang lolos filter. Sesuaikan filter kelas terlebih dahulu.'
+            );
+          }
+          const res = await insertAssistantsToClasses(
+            filteredTargetClasses,
+            assistantRows,
+            currentUser.name,
+            { requireRowClassMatch }
+          );
+          if (res.addedCount === 0 && res.skippedCount > 0) {
+            throw new Error(
+              `${res.skippedCount} baris dilewati karena courseName/classCode tidak cocok dengan kelas hasil filter.`
+            );
+          }
+
+          setRowsForActiveKind((prev) =>
+            prev.filter((r) => r.decision !== 'ACCEPTED')
+          );
+          setFeedback({
+            visible: true,
+            type: 'success',
+            title: 'Asprak Didistribusikan ke Semua Kelas!',
+            message: `${res.addedCount} asprak berhasil masuk ke ${res.updatedClassesCount} kelas${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}${res.skippedCount > 0 ? `. ${res.skippedCount} baris dilewati karena tidak cocok filter.` : '.'}`,
+          });
+        } else {
+          const targetClass = classes.find((c) => c.id === selectedClassIdForAssistants);
+          if (!targetClass) {
+            throw new Error('Pilih kelas tujuan terlebih dahulu.');
+          }
+          const res = await insertAssistantsToClass(
+            targetClass,
+            assistantRows,
+            currentUser.name
+          );
+
+          setRowsForActiveKind((prev) =>
+            prev.filter((r) => r.decision !== 'ACCEPTED')
+          );
+          setFeedback({
+            visible: true,
+            type: 'success',
+            title: 'Asprak Ditambahkan ke Kelas!',
+            message: `${res.addedCount} asprak berhasil dimasukkan ke ${targetClass.courseName} (${targetClass.classCode})${res.createdUsersCount > 0 ? ` (${res.createdUsersCount} profil baru dibuat)` : ''}.`,
+          });
+        }
       }
     } catch (err: any) {
       setFeedback({
@@ -568,11 +527,11 @@ export default function AslabBulkInsertScreen() {
           Input Data Massal & Satuan
         </AppText>
         <AppText variant="bodySm" color={Colors.textSecondary}>
-          Pilih salah satu dari 4 menu input terpisah di bawah ini, unduh template CSV, lalu tinjau tiap baris sebelum disimpan.
+          Pilih salah satu dari 3 menu input terpisah di bawah ini, unduh template CSV, lalu tinjau tiap baris sebelum disimpan.
         </AppText>
       </View>
 
-      {/* 4 Menu/Tab Terpisah */}
+      {/* 3 Menu/Tab Terpisah (SRS-S4-01) */}
       <View style={styles.tabsRow} accessibilityRole="tablist">
         {BULK_TABS.map((tab) => {
           const active = activeKind === tab.key;
@@ -628,258 +587,140 @@ export default function AslabBulkInsertScreen() {
             }))}
             onSelect={setSelectedCourse}
           />
-        ) : activeKind === 'STUDENTS' || activeKind === 'ASSISTANTS' ? (
-          <View style={styles.selectorGroup}>
-            <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-              MODE PERSEBARAN PER CABANG KELAS
-            </AppText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsScroll}
-            >
-              <Pressable
-                onPress={() => setDistributionMode('CSV_BRANCH')}
-                style={[
-                  styles.chip,
-                  distributionMode === 'CSV_BRANCH' && styles.chipSelected,
-                ]}
-              >
-                <AppText
-                  variant="caption"
-                  weight={distributionMode === 'CSV_BRANCH' ? 'bold' : 'medium'}
-                  color={
-                    distributionMode === 'CSV_BRANCH'
-                      ? Colors.textWhite
-                      : Colors.text
-                  }
-                >
-                  Sesuai Kolom CSV
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color={
-                    distributionMode === 'CSV_BRANCH'
-                      ? Colors.textWhiteMuted
-                      : Colors.textMuted
-                  }
-                >
-                  Pakai courseName & classCode per baris
-                </AppText>
-              </Pressable>
-              <Pressable
-                onPress={() => setDistributionMode('AUTO_PERIOD')}
-                style={[
-                  styles.chip,
-                  distributionMode === 'AUTO_PERIOD' && styles.chipSelected,
-                ]}
-              >
-                <AppText
-                  variant="caption"
-                  weight={distributionMode === 'AUTO_PERIOD' ? 'bold' : 'medium'}
-                  color={
-                    distributionMode === 'AUTO_PERIOD'
-                      ? Colors.textWhite
-                      : Colors.text
-                  }
-                >
-                  Sebar Merata per Cabang ({effectivePeriod})
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color={
-                    distributionMode === 'AUTO_PERIOD'
-                      ? Colors.textWhiteMuted
-                      : Colors.textMuted
-                  }
-                >
-                  Bagi rata ke {autoDistributeTargets.length} cabang kelas
-                </AppText>
-              </Pressable>
-              <Pressable
-                onPress={() => setDistributionMode('SINGLE_BRANCH')}
-                style={[
-                  styles.chip,
-                  distributionMode === 'SINGLE_BRANCH' && styles.chipSelected,
-                ]}
-              >
-                <AppText
-                  variant="caption"
-                  weight={distributionMode === 'SINGLE_BRANCH' ? 'bold' : 'medium'}
-                  color={
-                    distributionMode === 'SINGLE_BRANCH'
-                      ? Colors.textWhite
-                      : Colors.text
-                  }
-                >
-                  1 Cabang Kelas Target
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color={
-                    distributionMode === 'SINGLE_BRANCH'
-                      ? Colors.textWhiteMuted
-                      : Colors.textMuted
-                  }
-                >
-                  {effectiveSingleCourse} ({effectiveSingleBranch})
-                </AppText>
-              </Pressable>
-            </ScrollView>
+        ) : (
+          <View style={styles.filterSection}>
+            <SearchablePicker
+              label="PILIH KELAS TARGET *"
+              modalTitle="Pilih Kelas Target"
+              placeholder="Pilih kelas praktikum..."
+              searchPlaceholder="Cari mata kuliah, kode kelas, atau semua kelas..."
+              value={currentClassTargetId}
+              options={[
+                {
+                  value: ALL_CLASSES_TARGET,
+                  label: 'Semua Kelas',
+                  subtitle: `Distribusi & filter ke ${filteredTargetClasses.length} kelas aktif (otomatis atau sesuai CSV)`,
+                },
+                ...classes.map((cls) => ({
+                  value: cls.id,
+                  label: `${cls.courseName} (${cls.classCode})`,
+                  subtitle: `${cls.room} • ${cls.studentIds?.length ?? 0} praktikan • Asprak: ${
+                    cls.assistantNames?.join(', ') || cls.assistantName || '-'
+                  }`,
+                })),
+              ]}
+              onSelect={(classId) => {
+                if (activeKind === 'STUDENTS') {
+                  setSelectedClassIdForStudents(classId);
+                } else {
+                  setSelectedClassIdForAssistants(classId);
+                }
+              }}
+            />
 
-            {distributionMode === 'AUTO_PERIOD' ? (
-              <View style={styles.selectorGroup}>
-                <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-                  CAKUPAN SEMESTER PERSEBARAN ({effectivePeriod})
-                </AppText>
+            {isAllClassesTarget ? (
+              <View style={styles.allClassesFilterBox}>
+                <View style={styles.filterHeaderRow}>
+                  <AppText variant="caption" weight="bold" color={Colors.primaryDark}>
+                    FILTERISASI TARGET SEMUA KELAS
+                  </AppText>
+                  <Badge
+                    label={`${filteredTargetClasses.length} Kelas Cocok`}
+                    variant={filteredTargetClasses.length > 0 ? 'primary' : 'danger'}
+                    size="sm"
+                  />
+                </View>
+
+                <SearchablePicker
+                  label="FILTER MATA KULIAH"
+                  modalTitle="Filter Mata Kuliah Target"
+                  placeholder="Semua mata kuliah..."
+                  searchPlaceholder="Cari nama mata kuliah..."
+                  value={allClassesCourseFilter}
+                  options={[
+                    {
+                      value: 'ALL',
+                      label: 'Semua Mata Kuliah',
+                      subtitle: `Mencakup ${availableCourseFilters.length} mata kuliah terdaftar`,
+                    },
+                    ...availableCourseFilters.map((course) => ({
+                      value: course,
+                      label: course,
+                      subtitle: `${
+                        classes.filter((c) => c.courseName === course).length
+                      } kelas tersedia`,
+                    })),
+                  ]}
+                  onSelect={setAllClassesCourseFilter}
+                />
+
+                <TextInput
+                  value={allClassesSearchQuery}
+                  onChangeText={setAllClassesSearchQuery}
+                  placeholder="Filter cepat kode kelas / ruang (mis: A1, B2, Lab D)..."
+                  placeholderTextColor={Colors.textLight}
+                  style={styles.filterInput}
+                />
+
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipsScroll}
+                  contentContainerStyle={styles.chipsRow}
                 >
                   <Pressable
-                    onPress={() => setTargetSemesterFilter('ALL')}
+                    onPress={() => setAllClassesOnlyOpen((prev) => !prev)}
                     style={[
-                      styles.chip,
-                      effectiveSemesterFilter === 'ALL' && styles.chipSelected,
+                      styles.filterChip,
+                      allClassesOnlyOpen && styles.filterChipActive,
                     ]}
                   >
                     <AppText
                       variant="caption"
-                      weight={effectiveSemesterFilter === 'ALL' ? 'bold' : 'medium'}
-                      color={
-                        effectiveSemesterFilter === 'ALL'
-                          ? Colors.textWhite
-                          : Colors.text
-                      }
+                      weight="semibold"
+                      color={allClassesOnlyOpen ? Colors.textWhite : Colors.textSecondary}
                     >
-                      Semua ({periodSemesters.join(', ')})
+                      {allClassesOnlyOpen
+                        ? 'Hanya Kelas Terbuka ✓'
+                        : 'Semua Status Kelas'}
                     </AppText>
                   </Pressable>
-                  {periodSemesters.map((sem) => {
-                    const selected = effectiveSemesterFilter === sem;
-                    return (
-                      <Pressable
-                        key={sem}
-                        onPress={() => setTargetSemesterFilter(sem)}
-                        style={[styles.chip, selected && styles.chipSelected]}
-                      >
-                        <AppText
-                          variant="caption"
-                          weight={selected ? 'bold' : 'medium'}
-                          color={selected ? Colors.textWhite : Colors.text}
-                        >
-                          Semester {sem}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
 
-            {distributionMode === 'SINGLE_BRANCH' ? (
-              <View style={styles.selectorGroup}>
-                <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-                  1. PILIH SEMESTER ({effectivePeriod})
-                </AppText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipsScroll}
-                >
-                  {periodSemesters.map((sem) => {
-                    const selected = effectiveSingleSemester === sem;
-                    return (
-                      <Pressable
-                        key={sem}
-                        onPress={() => setSingleTargetSemester(sem)}
-                        style={[styles.chip, selected && styles.chipSelected]}
-                      >
-                        <AppText
-                          variant="caption"
-                          weight={selected ? 'bold' : 'medium'}
-                          color={selected ? Colors.textWhite : Colors.text}
-                        >
-                          Semester {sem}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
+                  <Pressable
+                    onPress={() => setRequireRowClassMatch((prev) => !prev)}
+                    style={[
+                      styles.filterChip,
+                      requireRowClassMatch && styles.filterChipActive,
+                    ]}
+                  >
+                    <AppText
+                      variant="caption"
+                      weight="semibold"
+                      color={
+                        requireRowClassMatch ? Colors.textWhite : Colors.textSecondary
+                      }
+                    >
+                      {requireRowClassMatch
+                        ? 'Wajib Cocok Kolom CSV ✓'
+                        : 'Sebar Merata jika Kolom Kosong'}
+                    </AppText>
+                  </Pressable>
                 </ScrollView>
 
-                <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-                  2. PILIH MATA KULIAH
+                <AppText variant="caption" color={Colors.textMuted}>
+                  {filteredTargetClasses.length > 0
+                    ? `Target aktif: ${filteredTargetClasses
+                        .slice(0, 4)
+                        .map((c) => `${c.courseName} (${c.classCode})`)
+                        .join(', ')}${
+                        filteredTargetClasses.length > 4
+                          ? `, +${filteredTargetClasses.length - 4} kelas lainnya`
+                          : ''
+                      }`
+                    : 'Tidak ada kelas yang memenuhi kombinasi filter saat ini.'}
                 </AppText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipsScroll}
-                >
-                  {singleSemesterCourses.map((course) => {
-                    const selected = effectiveSingleCourse === course;
-                    return (
-                      <Pressable
-                        key={course}
-                        onPress={() => setSingleTargetCourse(course)}
-                        style={[styles.chip, selected && styles.chipSelected]}
-                      >
-                        <AppText
-                          variant="caption"
-                          weight={selected ? 'bold' : 'medium'}
-                          color={selected ? Colors.textWhite : Colors.text}
-                        >
-                          {course}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-
-                <AppText variant="caption" weight="bold" color={Colors.textMuted}>
-                  3. PILIH CABANG KELAS
-                </AppText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipsScroll}
-                >
-                  {singleSemesterBranches.map((branch) => {
-                    const selected = effectiveSingleBranch === branch;
-                    return (
-                      <Pressable
-                        key={branch}
-                        onPress={() => setSingleTargetBranch(branch)}
-                        style={[styles.chip, selected && styles.chipSelected]}
-                      >
-                        <AppText
-                          variant="caption"
-                          weight={selected ? 'bold' : 'medium'}
-                          color={selected ? Colors.textWhite : Colors.text}
-                        >
-                          {branch}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
               </View>
             ) : null}
           </View>
-        ) : (
-          <SearchablePicker
-            label="LABORATORIUM UTAMA FALLBACK (BILA KOLOM managedLab KOSONG)"
-            modalTitle="Pilih Laboratorium Fallback"
-            placeholder="Pilih laboratorium..."
-            searchPlaceholder="Cari nama lab atau mata kuliah..."
-            value={selectedLabIdForAslabs}
-            options={labs.map((lab) => ({
-              value: lab.id,
-              label: lab.name,
-              subtitle: lab.courseName || lab.building,
-            }))}
-            onSelect={setSelectedLabIdForAslabs}
-          />
         )}
 
         {/* Tombol Download Template, Upload CSV, & Single Insert Manual */}
@@ -973,7 +814,6 @@ const styles = StyleSheet.create({
   },
   tabsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     backgroundColor: Colors.surfaceSecondary,
     borderRadius: Radius.lg,
     padding: 4,
@@ -983,7 +823,6 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
-    minWidth: '47%',
     minHeight: 46,
     borderRadius: Radius.md,
     alignItems: 'center',
@@ -1000,23 +839,46 @@ const styles = StyleSheet.create({
   targetHeader: {
     gap: Spacing.xs,
   },
-  selectorGroup: {
+  filterSection: {
+    gap: Spacing.sm,
+  },
+  allClassesFilterBox: {
+    backgroundColor: Colors.surfaceSecondary,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.primaryBorder,
+    padding: Spacing.sm + 2,
+    gap: Spacing.xs + 2,
+  },
+  filterHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.xs,
   },
-  chipsScroll: {
+  filterInput: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs + 2,
+    color: Colors.text,
+    fontSize: 13,
+  },
+  chipsRow: {
     gap: Spacing.xs,
     paddingVertical: 2,
   },
-  chip: {
-    paddingVertical: Spacing.xs + 2,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surfaceSecondary,
+  filterChip: {
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.sm + 2,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,
-    gap: 2,
   },
-  chipSelected: {
+  filterChipActive: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primaryDark,
   },

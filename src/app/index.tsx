@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 
-import { AcademicPeriodBanner } from '@/components/ui/AcademicPeriodBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import { CustomButton } from '@/components/ui/CustomButton';
@@ -157,8 +156,6 @@ export default function AuthAndRoleRoute() {
             Presensi & Manajemen Praktikum Terpadu
           </AppText>
         </View>
-
-        <AcademicPeriodBanner compact style={styles.periodBanner} />
 
         {/* Kartu Utama: Form Login & Registrasi Firebase (SRS-AUTH-01 & SRS-AUTH-02) */}
         <Card variant="default" padding="lg" style={styles.authCard}>
@@ -421,9 +418,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing.md,
     paddingBottom: Spacing.xxl * 2 + Spacing.md,
-  },
-  periodBanner: {
-    marginBottom: Spacing.md,
   },
   header: {
     alignItems: 'center',

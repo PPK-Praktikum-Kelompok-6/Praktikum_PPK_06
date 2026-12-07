@@ -2,7 +2,6 @@ import { Href, router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AcademicPeriodBanner } from '@/components/ui/AcademicPeriodBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import { CustomButton } from '@/components/ui/CustomButton';
@@ -256,8 +255,6 @@ export default function AssistantScheduleRoute() {
 
       {/* Live Real-Time Clock */}
       <LiveClock variant="light" />
-
-      <AcademicPeriodBanner compact style={styles.periodBanner} />
 
       {/* Ringkasan Kelas & Lab Tanggung Jawab Asprak (Read-Only — SRS-S4-03) */}
       <View style={styles.classroomSectionCard}>
@@ -643,9 +640,6 @@ const styles = StyleSheet.create({
   },
   addButton: {
     flexShrink: 0,
-  },
-  periodBanner: {
-    marginBottom: Spacing.sm,
   },
   scheduleStack: {
     gap: Spacing.sm,

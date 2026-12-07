@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
-import { useAcademicPeriod } from '@/store/academicPeriod';
 
 export type FloatingTabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
@@ -51,7 +50,6 @@ export function FloatingTabBar({
   rightAccessoryLabel,
 }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { periodTheme } = useAcademicPeriod();
   const bottomOffset = Math.max(insets.bottom, Spacing.md);
   const [activeTooltipKey, setActiveTooltipKey] = useState<string | null>(null);
   const [reduceTransparency, setReduceTransparency] = useState(false);
@@ -194,10 +192,7 @@ export function FloatingTabBar({
                     style={({ pressed }) => [
                       styles.circle,
                       focused
-                        ? [
-                            styles.circleActive,
-                            { backgroundColor: periodTheme.accentColor },
-                          ]
+                        ? styles.circleActive
                         : reduceTransparency
                         ? styles.circleInactiveSolid
                         : styles.circleInactive,
